@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { MobileBottomNav, MobileBottomNavSpacer } from "@/components/MobileBottomNav";
+import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -21,9 +24,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${plusJakarta.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col overflow-x-hidden font-sans">
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="fr" className={`${plusJakarta.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col overflow-x-hidden bg-background font-sans text-foreground">
+        <AuthProvider>
+          <ThemeProvider>
+            {children}
+            <MobileBottomNavSpacer />
+            <MobileBottomNav />
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

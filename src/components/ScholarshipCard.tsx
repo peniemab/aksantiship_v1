@@ -3,13 +3,17 @@ import type { ScholarshipMatch } from "@/lib/matching";
 import { STUDY_CYCLE_LABELS } from "@/lib/education-levels";
 import { formatDate } from "@/lib/utils";
 import { ScholarshipApplicationBadge } from "@/components/ScholarshipApplicationBadge";
-import { getScholarshipOfficialLinkLabel } from "@/lib/bourses/canada-application";
+import Link from "next/link";
 
 const statusLabels = {
   encours: { label: "En cours", className: "bg-green-100 text-green-700" },
   fermee: { label: "Fermée", className: "bg-red-100 text-red-700" },
   a_venir: { label: "À venir", className: "bg-amber-100 text-amber-700" },
 };
+
+function detailHref(id: string) {
+  return `/opportunites/${encodeURIComponent(id)}`;
+}
 
 export function ScholarshipCard({
   scholarship,
@@ -21,10 +25,8 @@ export function ScholarshipCard({
   const status = statusLabels[scholarship.status];
 
   return (
-    <a
-      href={scholarship.lienOfficiel}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      href={detailHref(scholarship.id)}
       className="block min-w-0 overflow-hidden rounded-2xl border border-border bg-white p-6 shadow-sm transition hover:border-aksanti-red/30 hover:shadow-md"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -51,7 +53,7 @@ export function ScholarshipCard({
         </p>
       )}
 
-      <dl className="mt-4 space-y-2 text-sm">
+      <dl className="mt-4 flex flex-col gap-2 text-sm">
         <div className="flex flex-wrap gap-x-2 gap-y-1">
           <dt className="shrink-0 font-medium text-foreground/70">Cycle :</dt>
           <dd className="min-w-0 break-words text-muted">
@@ -77,37 +79,22 @@ export function ScholarshipCard({
       <div className="mt-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-ship-orange">Avantages</p>
         <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted">
-          {scholarship.avantages.map((a) => (
+          {scholarship.avantages.slice(0, 3).map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>
       </div>
 
-      <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-aksanti-red">
-          Conditions d&apos;éligibilité
-        </p>
-        <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted">
-          {scholarship.conditionsEligibilite.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-      </div>
-
-      <p className="mt-5 text-sm font-semibold text-aksanti-red">
-        {getScholarshipOfficialLinkLabel(scholarship)} ↗
-      </p>
-    </a>
+      <p className="mt-5 text-sm font-semibold text-aksanti-red">Voir le détail →</p>
+    </Link>
   );
 }
 
 export function ScholarshipCardCompact({ scholarship }: { scholarship: Scholarship }) {
   const status = statusLabels[scholarship.status];
   return (
-    <a
-      href={scholarship.lienOfficiel}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      href={detailHref(scholarship.id)}
       className="group block min-w-0 rounded-2xl border border-border bg-white p-5 transition hover:border-aksanti-red/30 hover:shadow-lg"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -138,7 +125,8 @@ export function ScholarshipCardCompact({ scholarship }: { scholarship: Scholarsh
         scholarship.allocationMensuelle) && (
         <p className="mt-1 break-words text-xs text-muted/80">
           {scholarship.communaute ? `${scholarship.communaute}` : null}
-          {scholarship.communaute && (scholarship.langueEnseignement || scholarship.languesRequises?.length)
+          {scholarship.communaute &&
+          (scholarship.langueEnseignement || scholarship.languesRequises?.length)
             ? " · "
             : null}
           {scholarship.langueEnseignement
@@ -146,7 +134,9 @@ export function ScholarshipCardCompact({ scholarship }: { scholarship: Scholarsh
             : scholarship.languesRequises?.length
               ? scholarship.languesRequises.join(" · ")
               : null}
-          {(scholarship.communaute || scholarship.langueEnseignement || scholarship.languesRequises?.length) &&
+          {(scholarship.communaute ||
+            scholarship.langueEnseignement ||
+            scholarship.languesRequises?.length) &&
           scholarship.allocationMensuelle
             ? " · "
             : null}
@@ -155,9 +145,7 @@ export function ScholarshipCardCompact({ scholarship }: { scholarship: Scholarsh
             : null}
         </p>
       )}
-      <p className="mt-3 text-xs font-semibold text-aksanti-red">
-        {getScholarshipOfficialLinkLabel(scholarship)} ↗
-      </p>
-    </a>
+      <p className="mt-3 text-xs font-semibold text-aksanti-red">Voir le détail →</p>
+    </Link>
   );
 }

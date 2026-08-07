@@ -116,6 +116,14 @@ export function translateAuthError(message: string, code?: string, status?: numb
   }
 
   if (
+    codeLower === "same_password" ||
+    (lower.includes("password") &&
+      (lower.includes("different") || lower.includes("same as") || lower.includes("identical")))
+  ) {
+    return "Le nouveau mot de passe doit être différent de l'ancien.";
+  }
+
+  if (
     lower.includes("password") &&
     (lower.includes("weak") ||
       lower.includes("strength") ||

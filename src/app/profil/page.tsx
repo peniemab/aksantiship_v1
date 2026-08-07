@@ -1,6 +1,7 @@
 "use client";
 
 import { RequireAuth } from "@/components/RequireAuth";
+import { ProfileHero, ProfileLogoutButton, ProfileOverview } from "@/components/profile/ProfileOverview";
 import { Alert, Button, FormField, Input, Select } from "@/components/ui/Form";
 import {
   ACTIVITY_OPTIONS,
@@ -14,14 +15,15 @@ import {
 } from "@/lib/constants";
 import { suggestEducationLevel } from "@/lib/education-levels";
 import type { EducationLevel } from "@/lib/education-levels";
+import { computeFormCompletion } from "@/lib/profile-completion";
 import type { ActivityStatus, CandidateProfile, DiplomaLevel } from "@/lib/types";
 import { calculateAge, canUpdateProfile } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 
 const DRAFT_KEY = "aksantiship_draft_profil";
 const STEP_KEY = "aksantiship_draft_profil_step";
@@ -77,8 +79,6 @@ const emptyForm: ProfileFormState = {
   documents: [],
 };
 
-const PROFILE_BLOCK_INSET = "mx-1 sm:mx-1.5";
-
 function StepIndicator({ step }: { step: number }) {
   const percent = Math.round((step / STEPS.length) * 100);
 
@@ -116,7 +116,7 @@ function StepIndicator({ step }: { step: number }) {
                   ].join(" ")}
                   aria-current={current ? "step" : undefined}
                 >
-                  {done ? "✓" : s.id}
+                  {done ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : s.id}
                 </span>
                 <span
                   className={[
@@ -153,12 +153,14 @@ function ProfileForm() {
   const [niveauManuallySet, setNiveauManuallySet] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [editMode, setEditMode] = useState(false);
 
   const isPrimary = form.dernierDiplome === "certificat_primaire";
   const isBac = form.dernierDiplome === "bac";
   const isTravailleur = form.activiteEnCours === "travailleur";
   const isEditing = !!profile;
   const canEdit = !isEditing || canUpdateProfile(profile?.updatedAt, hasActiveSubscription);
+  const wizardCompletion = computeFormCompletion(form);
 
   useEffect(() => {
     if (profile) {
@@ -383,54 +385,93 @@ function ProfileForm() {
   const selectedLevel = EDUCATION_LEVEL_OPTIONS.find((o) => o.value === form.niveauEtudes);
   const currentStepMeta = STEPS[step - 1]!;
 
+  // Vue lecture (style dashboard) quand le profil existe déjà
+  if (profile && user && !editMode) {
+    return (
+      <ProfileOverview
+        user={user}
+        profile={profile}
+        canEdit={canEdit}
+        onEdit={() => setEditMode(true)}
+      />
+    );
+  }
+
+  const heroSubtitle =
+    selectedLevel?.label ||
+    (isEditing ? "Mise à jour du profil candidat" : "Création du profil candidat");
+
   return (
-    <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
-      <div
-        className={`${PROFILE_BLOCK_INSET} mt-1.5 rounded-xl border-2 border-blue-200 bg-blue-50 px-4 py-6 sm:mt-2 sm:rounded-2xl sm:px-6 sm:py-8`}
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-2xl sm:size-14 sm:text-3xl">
-            ℹ️
-          </span>
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-xl font-bold text-blue-900 sm:text-2xl">Compte ≠ Profil</p>
-            <p className="text-base leading-relaxed text-blue-800/90 sm:text-lg">
-              Votre compte (<strong className="font-semibold text-blue-900">{user?.email}</strong>) sert
-              à vous connecter. Ce formulaire crée votre{" "}
-              <strong className="font-semibold text-blue-900">profil candidat</strong> en 3 étapes.
+    <div className="space-y-5 sm:space-y-6">
+      <ProfileHero
+        profile={{
+          nom: form.nom || user?.nom || "",
+          prenom: form.prenom || user?.prenom || "",
+          postNom: form.postNom || user?.postNom || "",
+        }}
+        email={user?.email}
+        subtitle={heroSubtitle}
+        completion={wizardCompletion}
+        hint={`Étape ${step}/3 — ${currentStepMeta.short}`}
+      />
+
+      {!isEditing && (
+        <div className="rounded-2xl border border-ship-orange/25 bg-ship-orange/5 px-4 py-4 sm:px-5">
+          <p className="text-sm font-bold text-foreground">Compte ≠ Profil</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            Votre compte (<strong className="text-foreground">{user?.email}</strong>) sert à vous
+            connecter. Ce formulaire crée votre{" "}
+            <strong className="text-foreground">profil candidat</strong> pour le matching des
+            bourses.
+          </p>
+        </div>
+      )}
+
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-foreground">
+              {isEditing ? "Modifier mon profil" : "Créer mon profil"}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {currentStepMeta.title} — {currentStepMeta.short}
             </p>
           </div>
-        </div>
-      </div>
-
-      <div className={`${PROFILE_BLOCK_INSET} space-y-6 pb-6 pt-6 sm:pb-8`}>
-        <div>
-          <h1 className="text-2xl font-extrabold text-foreground">
-            {isEditing ? "Mon profil candidat" : "Créer mon profil"}
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            Étape {step}/3 — {currentStepMeta.short}
-          </p>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => setEditMode(false)}
+              className="text-sm font-semibold text-aksanti-red hover:underline"
+            >
+              Annuler
+            </button>
+          )}
         </div>
 
         <StepIndicator step={step} />
 
         {isEditing && !canEdit && (
-          <Alert type="warning">
-            Mise à jour possible uniquement après 1 mois avec abonnement actif.{" "}
-            {!hasActiveSubscription && (
-              <Link href="/abonnement" className="font-semibold underline">
-                Souscrire
-              </Link>
-            )}
-          </Alert>
+          <div className="mt-4">
+            <Alert type="warning">
+              Mise à jour possible uniquement après 1 mois avec abonnement actif.{" "}
+              {!hasActiveSubscription && (
+                <Link href="/abonnement" className="font-semibold underline">
+                  Souscrire
+                </Link>
+              )}
+            </Alert>
+          </div>
         )}
 
-        {error && <Alert type="error">{error}</Alert>}
+        {error && (
+          <div className="mt-4">
+            <Alert type="error">{error}</Alert>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="min-w-0 space-y-6 overflow-x-hidden">
+        <form onSubmit={handleSubmit} className="mt-6 min-w-0 space-y-6 overflow-x-hidden">
           {step === 1 && (
-            <fieldset className="space-y-4 rounded-xl border border-border bg-surface/40 p-4 sm:p-5">
+            <fieldset className="space-y-4 rounded-xl border border-border bg-surface/50 p-4 sm:p-5">
               <legend className="px-2 text-sm font-bold text-foreground">Identité</legend>
 
               <div className="grid min-w-0 gap-4 sm:grid-cols-3">
@@ -776,6 +817,10 @@ function ProfileForm() {
           )}
         </form>
       </div>
+
+      <div className="flex justify-center border-t border-border pt-5 sm:justify-start">
+        <ProfileLogoutButton />
+      </div>
     </div>
   );
 }
@@ -784,14 +829,13 @@ export default function ProfilPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-surface py-10">
-        <div className="mx-auto max-w-3xl min-w-0 px-1 sm:px-2">
+      <main className="flex-1 bg-surface py-8 sm:py-10">
+        <div className="mx-auto min-w-0 max-w-5xl px-3 sm:px-6">
           <RequireAuth requireVerified>
             <ProfileForm />
           </RequireAuth>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

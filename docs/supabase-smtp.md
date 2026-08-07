@@ -118,7 +118,7 @@ Le lien `{{ .ConfirmationURL }}` doit renvoyer vers :
 Si le clic ouvre une page « créez un compte », le callback n’a pas reçu le `code` :
 vérifiez que **Redirect URLs** contient bien `https://aksantiship.vercel.app/**`.
 
-### Reset password (quand le flux reset sera branché)
+### Reset password
 
 **Subject :**
 ```
@@ -133,6 +133,9 @@ Réinitialisez votre mot de passe Aksantiship
 <p>Ce lien expire sous peu. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
 <p>— L'équipe Aksantiship</p>
 ```
+
+Le lien doit renvoyer vers :
+`https://aksantiship.com/auth/callback?code=...&next=/auth/reinitialiser-mot-de-passe`
 
 ---
 

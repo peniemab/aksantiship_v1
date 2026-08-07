@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/Form";
 import { useBourses } from "@/hooks/useBourses";
 import { analyzeProfile } from "@/lib/matching";
 import { useAuth } from "@/context/AuthContext";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -82,7 +81,6 @@ export default function AnalyseProfilPage() {
           </RequireAuth>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

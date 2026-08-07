@@ -99,6 +99,7 @@ export const PUBLIC_APP_PATHS = [
   "/auth/connexion",
   "/auth/inscription",
   "/auth/mot-de-passe-oublie",
+  "/auth/reinitialiser-mot-de-passe",
 ] as const;
 
 export function isPublicAppPath(path: string): boolean {

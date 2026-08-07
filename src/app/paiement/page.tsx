@@ -7,7 +7,6 @@ import {
   SUBSCRIPTION_PRICE_USD,
 } from "@/lib/constants";
 import { useAuth } from "@/context/AuthContext";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -161,7 +160,6 @@ export default function PaiementPage() {
           </RequireAuth>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

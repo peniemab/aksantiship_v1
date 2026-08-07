@@ -23,5 +23,28 @@ export function authCallbackUrl(nextPath: string): string {
   return `${publicAppBaseUrl()}/auth/callback?${params.toString()}`;
 }
 
-/** Page de saisie du nouveau mot de passe (phase reset — à créer). */
+/**
+ * URL de callback pour les e-mails Auth (confirmation signup).
+ * Toujours basée sur APP_BASE_URL (domaine public), jamais sur localhost —
+ * sinon le lien dans la boîte mail pointe vers une machine inaccessible.
+ */
+export function authEmailCallbackUrl(nextPath: string): string {
+  const next = nextPath.startsWith("/") ? nextPath : `/${nextPath}`;
+  const params = new URLSearchParams({ next });
+  return `${stripTrailingSlash(appBaseUrl())}/auth/callback?${params.toString()}`;
+}
+
+/** Page de saisie du nouveau mot de passe (après clic sur le lien e-mail). */
 export const AUTH_RESET_PASSWORD_CALLBACK = "/auth/reinitialiser-mot-de-passe";
+
+/**
+ * RedirectTo après verify Supabase (flux PKCE par défaut).
+ * Même origine que le navigateur qui a demandé le lien (cookies code verifier).
+ */
+export function authPasswordResetRedirectUrl(): string {
+  const params = new URLSearchParams({
+    next: AUTH_RESET_PASSWORD_CALLBACK,
+    flow: "recovery",
+  });
+  return `${publicAppBaseUrl()}/auth/callback?${params.toString()}`;
+}

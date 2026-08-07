@@ -14,7 +14,7 @@ interface ScholarshipResultsGridProps {
   showReset?: boolean;
 }
 
-function Pagination({
+export function Pagination({
   page,
   totalPages,
   onPageChange,

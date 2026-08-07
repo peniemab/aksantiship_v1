@@ -14,6 +14,7 @@ import {
   type NavLinkBadge,
 } from "@/lib/navigation";
 import { AuthNavButtons } from "@/components/AuthNavButtons";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function NavBadge({ type }: { type: NavLinkBadge }) {
   const styles: Record<NavLinkBadge, string> = {
@@ -257,7 +258,7 @@ export function Navbar() {
   ].filter(Boolean) as { label: string; href: string; tone: string }[];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-white/95 shadow-sm backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border bg-surface-elevated/95 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[3.75rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link href={logoHref} className="flex min-w-0 shrink items-center gap-2.5">
           <Image
@@ -281,7 +282,8 @@ export function Navbar() {
           </nav>
         )}
 
-        <div className="flex min-w-0 shrink-0 items-center">
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+          {user ? <ThemeToggle /> : null}
           {isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded-full bg-surface sm:w-36" aria-hidden />
           ) : user ? (
@@ -336,7 +338,7 @@ export function Navbar() {
       </div>
 
       {user && mobileOpen && (
-        <div className="border-t border-border bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-border bg-surface-elevated px-4 py-4 lg:hidden">
           <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3">
             <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-aksanti-red to-ship-orange text-sm font-bold text-white">
               {user.prenom.charAt(0).toUpperCase()}

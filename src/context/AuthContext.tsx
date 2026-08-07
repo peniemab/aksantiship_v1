@@ -14,7 +14,11 @@ import {
   type ReactNode,
 } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
-import { authCallbackUrl } from "@/lib/auth/auth-redirect-url";
+import {
+  authEmailCallbackUrl,
+  authPasswordResetRedirectUrl,
+} from "@/lib/auth/auth-redirect-url";
+
 import { translateSupabaseAuthError } from "@/lib/auth/auth-errors";
 import { mapSupabaseUser } from "@/lib/auth/map-supabase-user";
 import {
@@ -55,7 +59,10 @@ interface AuthContextValue {
   refreshEmailVerification: () => Promise<boolean>;
   /** Renvoie l'e-mail de confirmation Supabase. null = ok, string = erreur. */
   resendVerificationEmail: () => Promise<string | null>;
-  resetPasswordRequest: (email: string) => boolean;
+  /** Envoie le lien de réinitialisation Supabase. null = ok, string = erreur. */
+  resetPasswordRequest: (email: string) => Promise<string | null>;
+  /** Met à jour le MDP puis déconnecte (l'utilisateur se reconnecte ensuite). */
+  updatePassword: (password: string) => Promise<{ error: string | null; email: string | null }>;
   savePendingProfile: (profile: CandidateProfile) => Promise<void>;
   confirmProfileAfterPayment: () => Promise<void>;
   activateSubscription: () => Promise<void>;
@@ -166,6 +173,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, authSession) => {
       if (cancelled) return;
 
+      // Lien "mot de passe oublié" : session recovery → formulaire nouveau MDP (pas le dashboard).
+      if (event === "PASSWORD_RECOVERY") {
+        void syncFromSupabaseUser(authSession?.user ?? null).finally(() => {
+          if (!cancelled) setIsLoading(false);
+        });
+        if (typeof window !== "undefined") {
+          const path = window.location.pathname;
+          if (!path.includes("/auth/reinitialiser-mot-de-passe")) {
+            window.location.replace("/auth/reinitialiser-mot-de-passe");
+          }
+        }
+        return;
+      }
+
       // Évite d'effacer l'écran "confirmez votre e-mail" juste après signup.
       if (!authSession?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
         return;
@@ -208,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               prenom: data.prenom,
               telephone: data.telephone,
             },
-            emailRedirectTo: authCallbackUrl("/tableau-de-bord"),
+            emailRedirectTo: authEmailCallbackUrl("/tableau-de-bord"),
           },
         });
 
@@ -322,7 +343,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       type: "signup",
       email,
       options: {
-        emailRedirectTo: authCallbackUrl("/tableau-de-bord"),
+        emailRedirectTo: authEmailCallbackUrl("/tableau-de-bord"),
       },
     });
 
@@ -332,9 +353,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, [session]);
 
-  const resetPasswordRequest = useCallback((_email: string): boolean => {
-    return true;
-  }, []);
+  const resetPasswordRequest = useCallback(
+    async (email: string): Promise<string | null> => {
+      if (!isSupabaseConfigured()) {
+        return "Configuration Supabase manquante. Vérifiez .env.local (local) ou les variables Vercel (prod), puis relancez le serveur.";
+      }
+
+      try {
+        const supabase = createClient();
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: authPasswordResetRedirectUrl(),
+        });
+
+        if (error) {
+          console.error("[auth/resetPassword]", {
+            code: error.code,
+            message: error.message,
+            status: error.status,
+          });
+          return translateSupabaseAuthError(error);
+        }
+
+        // Supabase ne révèle pas si l'e-mail existe (anti-énumération) → succès affiché côté UI
+        return null;
+      } catch (err) {
+        console.error("[auth/resetPassword] exception:", err);
+        return translateSupabaseAuthError(err);
+      }
+    },
+    [],
+  );
+
+  const updatePassword = useCallback(
+    async (password: string): Promise<{ error: string | null; email: string | null }> => {
+      if (!isSupabaseConfigured()) {
+        return {
+          error:
+            "Configuration Supabase manquante. Vérifiez .env.local (local) ou les variables Vercel (prod), puis relancez le serveur.",
+          email: null,
+        };
+      }
+
+      try {
+        const supabase = createClient();
+        const email =
+          (await supabase.auth.getUser()).data.user?.email?.trim() ||
+          session?.user.email ||
+          null;
+
+        const { error } = await supabase.auth.updateUser({ password });
+
+        if (error) {
+          console.error("[auth/updatePassword]", {
+            code: error.code,
+            message: error.message,
+            status: error.status,
+          });
+          return { error: translateSupabaseAuthError(error), email };
+        }
+
+        // Force une nouvelle connexion avec le nouveau MDP
+        await supabase.auth.signOut();
+        setSession(null);
+        clearLegacyStorage();
+
+        return { error: null, email };
+      } catch (err) {
+        console.error("[auth/updatePassword] exception:", err);
+        return { error: translateSupabaseAuthError(err), email: session?.user.email ?? null };
+      }
+    },
+    [session],
+  );
 
   const savePendingProfile = useCallback(
     async (profile: CandidateProfile) => {
@@ -428,6 +518,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshEmailVerification,
       resendVerificationEmail,
       resetPasswordRequest,
+      updatePassword,
       savePendingProfile,
       confirmProfileAfterPayment,
       activateSubscription,
@@ -444,6 +535,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshEmailVerification,
       resendVerificationEmail,
       resetPasswordRequest,
+      updatePassword,
       savePendingProfile,
       confirmProfileAfterPayment,
       activateSubscription,

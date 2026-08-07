@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { ProgressRing } from "@/components/dashboard/ProgressRing";
 import { ScholarshipMatchCard } from "@/components/dashboard/ScholarshipMatchCard";
-import { StatCard } from "@/components/dashboard/StatCard";
 import { useBourses } from "@/hooks/useBourses";
 import { filterScholarshipsForProfile } from "@/lib/matching";
+import { STUDY_CYCLE_LABELS } from "@/lib/education-levels";
+import { computeProfileCompletion } from "@/lib/profile-completion";
+import type { StudyCycle } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import {
+  ArrowRight,
+  Check,
+  Circle,
+  Sparkles,
+} from "lucide-react";
 
 function daysUntil(dateStr: string): number {
   const today = new Date();
@@ -19,8 +26,18 @@ function daysUntil(dateStr: string): number {
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+type CycleFilter = StudyCycle | "all";
+
+const CYCLE_FILTERS: { id: CycleFilter; label: string }[] = [
+  { id: "all", label: "Tous" },
+  { id: "undergraduate", label: "Licence / Bachelor" },
+  { id: "master", label: "Master" },
+  { id: "doctorate", label: "Doctorat" },
+];
+
 function DashboardContent() {
   const { profile } = useAuth();
+  const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
   const { bourses, loading } = useBourses(
     profile
       ? {
@@ -33,11 +50,22 @@ function DashboardContent() {
 
   const matches = useMemo(() => {
     if (!profile) return [];
-    return filterScholarshipsForProfile(profile, bourses, { onlyMatches: true })
-      .sort((a, b) => b.score - a.score);
+    return filterScholarshipsForProfile(profile, bourses, { onlyMatches: true }).sort(
+      (a, b) => b.score - a.score,
+    );
   }, [profile, bourses]);
 
-  const openMatches = matches.filter((m) => m.scholarship.status === "encours");
+  const filteredMatches = useMemo(() => {
+    if (cycleFilter === "all") return matches;
+    return matches.filter((m) => m.scholarship.cyclesFinances.includes(cycleFilter));
+  }, [matches, cycleFilter]);
+
+  const openMatches = filteredMatches.filter((m) => m.scholarship.status === "encours");
+  const recommended = openMatches.length > 0 ? openMatches : filteredMatches;
+  const featured = recommended[0];
+  const rest = recommended.slice(1, 5);
+  const highlight = recommended.find((m) => m.score >= 70) ?? featured;
+
   const upcomingDeadlines = [...openMatches]
     .sort(
       (a, b) =>
@@ -46,51 +74,161 @@ function DashboardContent() {
     )
     .slice(0, 4);
 
-  const profileCompletion = useMemo(() => {
-    if (!profile) return 25;
-    let score = 35;
-    if (profile.nationalite?.trim()) score += 10;
-    if (profile.documents.length > 0) score += 15;
-    if (profile.passeport) score += 10;
-    if (profile.certificatLangue !== "Aucun") score += 15;
-    if (profile.moyenneBac || profile.moyenneDernierDiplome) score += 15;
-    return Math.min(score, 100);
-  }, [profile]);
+  const profileCompletion = computeProfileCompletion(profile);
 
   const checklist = [
-    { label: "Profil complété", done: Boolean(profile) },
+    { label: "Profil créé", done: Boolean(profile) },
     { label: "Nationalité renseignée", done: Boolean(profile?.nationalite?.trim()) },
-    { label: "Documents renseignés", done: (profile?.documents.length ?? 0) > 0 },
+    { label: "Documents déclarés", done: (profile?.documents.length ?? 0) > 0 },
     { label: "Passeport indiqué", done: Boolean(profile?.passeport) },
-    { label: "Certificat de langue", done: profile?.certificatLangue !== "Aucun" },
+    {
+      label: "Certificat de langue",
+      done: Boolean(profile?.certificatLangue && profile.certificatLangue !== "Aucun"),
+    },
   ];
 
   return (
-    <div className="mx-auto min-w-0 max-w-7xl">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Bourses compatibles" value={loading ? "…" : openMatches.length} tone="red" />
-        <StatCard label="Candidatures en cours" value={0} />
-        <StatCard label="Réponses reçues" value={0} />
-        <StatCard label="Favoris enregistrés" value={0} />
-      </div>
+    <div className="mx-auto flex min-w-0 max-w-7xl flex-col gap-8">
+      {/* Filtres par cycle */}
+      <section>
+        <h2 className="text-lg font-bold text-foreground">Explorer par niveau</h2>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {CYCLE_FILTERS.map((f) => {
+            const active = cycleFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setCycleFilter(f.id)}
+                className={[
+                  "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
+                  active
+                    ? "bg-aksanti-red text-white shadow-sm"
+                    : "border border-border bg-white text-foreground hover:bg-surface",
+                ].join(" ")}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="min-w-0 w-full overflow-hidden rounded-2xl border border-border bg-white p-4 shadow-[var(--card-shadow)] sm:p-6 lg:col-span-1">
-          <h2 className="text-lg font-bold text-foreground">Progression globale</h2>
-          <div className="mt-6 flex w-full justify-center">
-            <ProgressRing value={profileCompletion} label="Profil candidat" size={96} />
+      {/* Pour vous — bento */}
+      <section>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold text-foreground">Pour vous</h2>
+          <Link
+            href="/opportunites"
+            className="text-sm font-semibold text-aksanti-red hover:underline"
+          >
+            Voir tout
+          </Link>
+        </div>
+
+        {loading ? (
+          <p className="mt-6 text-sm text-muted">Chargement des recommandations…</p>
+        ) : !profile ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-border bg-white p-6">
+            <p className="text-sm text-muted">
+              Créez votre profil candidat pour débloquer des bourses personnalisées.
+            </p>
+            <Link
+              href="/profil"
+              className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-aksanti-red hover:underline"
+            >
+              Compléter mon profil
+              <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+            </Link>
           </div>
-          <ul className="mt-6 flex flex-col gap-2">
+        ) : recommended.length === 0 ? (
+          <p className="mt-6 text-sm text-muted">
+            Aucune bourse compatible pour le filtre «{" "}
+            {cycleFilter === "all" ? "Tous" : STUDY_CYCLE_LABELS[cycleFilter]} ». Essayez un autre
+            niveau ou explorez le catalogue.
+          </p>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {featured && (
+              <ScholarshipMatchCard
+                scholarship={featured.scholarship}
+                match={featured}
+                featured
+              />
+            )}
+            {rest.map((m) => (
+              <ScholarshipMatchCard
+                key={m.scholarship.id}
+                scholarship={m.scholarship}
+                match={m}
+              />
+            ))}
+
+            {highlight && (
+              <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-aksanti-red via-aksanti-red-dark to-ship-orange p-5 text-white shadow-md md:col-span-2 lg:col-span-3">
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-20"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.45) 0%, transparent 40%)",
+                  }}
+                  aria-hidden
+                />
+                <div className="relative z-10 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/85">
+                      <Sparkles className="size-4" strokeWidth={2} aria-hidden />
+                      Meilleure correspondance
+                    </p>
+                    <h3 className="text-xl font-extrabold leading-snug sm:text-2xl">
+                      {highlight.scholarship.nom}
+                    </h3>
+                    <p className="mt-2 max-w-2xl text-sm text-white/85">
+                      {highlight.scholarship.paysHote}
+                      {highlight.reason ? ` — ${highlight.reason}` : ""}
+                    </p>
+                    <p className="mt-3 text-xs text-white/75">
+                      Clôture : {formatDate(highlight.scholarship.dateCloture)}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/opportunites/${encodeURIComponent(highlight.scholarship.id)}`}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-on-brand px-5 py-3 text-sm font-bold text-aksanti-red shadow-sm transition hover:opacity-95 md:self-auto"
+                  >
+                    Voir les détails
+                    <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                  </Link>
+                </div>
+              </article>
+            )}
+          </div>
+        )}
+      </section>
+
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Progression */}
+        <section className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">Progression du profil</h2>
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="text-muted">Complétion</span>
+              <span className="font-bold text-aksanti-red">{profileCompletion}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-surface">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-aksanti-red to-ship-orange transition-all"
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+          </div>
+          <ul className="mt-5 flex flex-col gap-2.5">
             {checklist.map((item) => (
               <li key={item.label} className="flex items-center gap-2 text-sm">
-                <span
-                  className={[
-                    "flex size-5 items-center justify-center rounded-full text-xs",
-                    item.done ? "bg-emerald-100 text-emerald-700" : "bg-surface text-muted",
-                  ].join(" ")}
-                >
-                  {item.done ? "✓" : "·"}
-                </span>
+                {item.done ? (
+                  <Check className="size-4 text-success" strokeWidth={2.5} aria-hidden />
+                ) : (
+                  <Circle className="size-4 text-muted" strokeWidth={2} aria-hidden />
+                )}
                 <span className={item.done ? "text-foreground" : "text-muted"}>{item.label}</span>
               </li>
             ))}
@@ -98,17 +236,22 @@ function DashboardContent() {
           {!profile && (
             <Link
               href="/profil"
-              className="mt-4 inline-flex text-sm font-semibold text-aksanti-red hover:underline"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-aksanti-red hover:underline"
             >
-              Compléter mon profil →
+              Compléter mon profil
+              <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
             </Link>
           )}
         </section>
 
-        <section className="min-w-0 w-full overflow-hidden rounded-2xl border border-border bg-white p-4 shadow-[var(--card-shadow)] sm:p-6 lg:col-span-2">
+        {/* Échéances */}
+        <section className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-lg font-bold text-foreground">Prochaines échéances</h2>
-            <Link href="/opportunites" className="text-sm font-semibold text-aksanti-red hover:underline">
+            <Link
+              href="/opportunites"
+              className="text-sm font-semibold text-aksanti-red hover:underline"
+            >
               Tout voir
             </Link>
           </div>
@@ -124,27 +267,30 @@ function DashboardContent() {
                 const days = daysUntil(scholarship.dateCloture);
                 const urgent = days <= 7;
                 return (
-                  <li
-                    key={scholarship.id}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-border px-4 py-3"
-                  >
-                    <a
-                      href={scholarship.lienOfficiel}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-w-0 flex-1 transition hover:text-aksanti-red"
+                  <li key={scholarship.id}>
+                    <Link
+                      href={`/opportunites/${encodeURIComponent(scholarship.id)}`}
+                      className="flex items-center justify-between gap-4 rounded-xl border border-border px-4 py-3 transition hover:border-aksanti-red/30"
                     >
-                      <p className="truncate font-semibold text-foreground">{scholarship.nom}</p>
-                      <p className="text-xs text-muted">{formatDate(scholarship.dateCloture)}</p>
-                    </a>
-                    <span
-                      className={[
-                        "shrink-0 rounded-full px-3 py-1 text-xs font-bold",
-                        urgent ? "bg-red-100 text-red-700" : "bg-amber-50 text-amber-800",
-                      ].join(" ")}
-                    >
-                      {days > 0 ? `${days} jours` : "Aujourd'hui"}
-                    </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-foreground">
+                          {scholarship.nom}
+                        </span>
+                        <span className="text-xs text-muted">
+                          {formatDate(scholarship.dateCloture)}
+                        </span>
+                      </span>
+                      <span
+                        className={[
+                          "shrink-0 rounded-full px-3 py-1 text-xs font-bold",
+                          urgent
+                            ? "bg-aksanti-red/10 text-aksanti-red"
+                            : "bg-ship-orange/15 text-ship-orange-dark",
+                        ].join(" ")}
+                      >
+                        {days > 0 ? `${days} jours` : "Aujourd'hui"}
+                      </span>
+                    </Link>
                   </li>
                 );
               })}
@@ -153,38 +299,13 @@ function DashboardContent() {
         </section>
       </div>
 
-      <section className="mt-6 min-w-0 overflow-hidden rounded-2xl border border-border bg-white p-6 shadow-[var(--card-shadow)]">
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-foreground">Bourses recommandées</h2>
-          <Link href="/opportunites" className="shrink-0 text-sm font-semibold text-aksanti-red hover:underline">
-            Voir toutes
-          </Link>
-        </div>
-        {loading ? (
-          <p className="mt-6 text-sm text-muted">Chargement des recommandations…</p>
-        ) : matches.length === 0 ? (
-          <p className="mt-6 text-sm text-muted">
-            Créez ou complétez votre profil pour débloquer les recommandations personnalisées.
-          </p>
-        ) : (
-          <div className="mt-5 min-w-0 overflow-hidden">
-            <div className="-mx-2 flex gap-4 overflow-x-auto overscroll-x-contain px-2 pb-2">
-              {matches.slice(0, 6).map((match) => (
-                <ScholarshipMatchCard
-                  key={match.scholarship.id}
-                  scholarship={match.scholarship}
-                  match={match}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section id="candidatures" className="mt-6 rounded-2xl border border-dashed border-border bg-white/60 p-6">
+      <section
+        id="candidatures"
+        className="rounded-2xl border border-dashed border-border bg-white/70 p-6"
+      >
         <h2 className="text-lg font-bold text-foreground">Suivi des candidatures</h2>
         <p className="mt-2 text-sm text-muted">
-          Fonctionnalité en cours de développement. Bientôt disponible dans votre espace Premium.
+          Bientôt disponible : suivez vos dossiers, deadlines et réponses au même endroit.
         </p>
       </section>
     </div>

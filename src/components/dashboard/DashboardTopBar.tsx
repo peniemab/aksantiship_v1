@@ -1,23 +1,39 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Bell, Search } from "lucide-react";
+
+function useTimeGreeting(): string {
+  const [greeting, setGreeting] = useState("Bonjour");
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    // Bonsoir à partir de 18h, jusqu'à 5h du matin
+    setGreeting(hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour");
+  }, []);
+
+  return greeting;
+}
 
 export function DashboardTopBar() {
   const { user, hasActiveSubscription } = useAuth();
+  const greeting = useTimeGreeting();
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-border bg-white px-4 py-4 sm:px-6 lg:px-8">
-      <div>
-        <p className="text-xl font-bold text-foreground">
-          Bonjour {user?.prenom ?? "candidat"} 👋
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-border bg-surface-elevated/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+      <div className="min-w-0">
+        <p className="truncate text-lg font-bold text-foreground sm:text-xl">
+          {greeting} {user?.prenom ?? "candidat"}
         </p>
-        <p className="text-sm text-muted">Voici votre tableau de bord Aksantiship</p>
+        <p className="truncate text-sm text-muted">Votre espace candidat Aksantiship</p>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         {hasActiveSubscription ? (
-          <span className="hidden rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-700 sm:inline">
+          <span className="hidden rounded-full bg-success/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-success sm:inline">
             Premium
           </span>
         ) : (
@@ -28,22 +44,22 @@ export function DashboardTopBar() {
             Standard
           </Link>
         )}
+        <ThemeToggle />
+        <Link
+          href="/opportunites"
+          className="flex size-10 items-center justify-center rounded-full border border-border text-muted transition hover:border-aksanti-red/30 hover:text-aksanti-red"
+          aria-label="Rechercher des bourses"
+        >
+          <Search className="size-5" strokeWidth={2} />
+        </Link>
         <button
           type="button"
           className="relative flex size-10 items-center justify-center rounded-full border border-border text-muted transition hover:border-aksanti-red/30 hover:text-aksanti-red"
-          aria-label="Notifications"
+          aria-label="Notifications (bientôt)"
+          title="Notifications bientôt disponibles"
         >
-          <svg className="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6V9c0-3.07-1.63-5.64-4.5-6.32V2h-3v.68C7.63 3.36 6 5.92 6 9v7l-2 2v1h16v-1l-2-2z" />
-          </svg>
-          <span className="absolute right-2 top-2 size-2 rounded-full bg-aksanti-red" />
+          <Bell className="size-5" strokeWidth={2} />
         </button>
-        <Link
-          href="/profil"
-          className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-aksanti-red to-ship-orange text-sm font-bold text-white"
-        >
-          {user?.prenom?.charAt(0).toUpperCase() ?? "?"}
-        </Link>
       </div>
     </header>
   );

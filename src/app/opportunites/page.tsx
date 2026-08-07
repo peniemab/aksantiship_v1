@@ -3,18 +3,23 @@
 import { RequireAuth } from "@/components/RequireAuth";
 import { BourseSearchFilters } from "@/components/BourseSearchFilters";
 import { ScholarshipCard } from "@/components/ScholarshipCard";
+import { Pagination } from "@/components/ScholarshipResultsGrid";
 import { ProfileAnalysisCard } from "@/components/ProfileAnalysisCard";
 import { Alert } from "@/components/ui/Form";
 import { useBourses } from "@/hooks/useBourses";
-import { filterScholarshipsBySearch, hasActiveBourseFilters, sortScholarshipMatches, type BourseSortOption } from "@/lib/bourses/filters";
+import {
+  filterScholarshipsBySearch,
+  hasActiveBourseFilters,
+  sortScholarshipMatches,
+  type BourseSortOption,
+} from "@/lib/bourses/filters";
 import { listStaticCountries } from "@/lib/bourses/repository";
 import { analyzeProfile, filterScholarshipsForProfile } from "@/lib/matching";
 import type { ScholarshipStatus, StudyCycle } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const tabs: { key: ScholarshipStatus; label: string }[] = [
   { key: "encours", label: "Bourses en cours" },
@@ -23,6 +28,7 @@ const tabs: { key: ScholarshipStatus; label: string }[] = [
 ];
 
 const defaultCountries = listStaticCountries();
+const PAGE_SIZE = 12;
 
 function OpportunitiesContent() {
   const { profile } = useAuth();
@@ -32,6 +38,7 @@ function OpportunitiesContent() {
   const [paysFilter, setPaysFilter] = useState("all");
   const [cycleFilter, setCycleFilter] = useState<StudyCycle | "all">("all");
   const [sortBy, setSortBy] = useState<BourseSortOption>("score_desc");
+  const [page, setPage] = useState(1);
 
   const { bourses, meta, loading, error } = useBourses(
     profile
@@ -86,24 +93,49 @@ function OpportunitiesContent() {
     return sortScholarshipMatches(forTab, sortBy);
   }, [searchFilteredMatches, activeTab, sortBy]);
 
+  const totalPages = Math.max(1, Math.ceil(matchedForTab.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, searchQuery, paysFilter, cycleFilter, sortBy]);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const pageItems = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return matchedForTab.slice(start, start + PAGE_SIZE);
+  }, [matchedForTab, page]);
+
   const resetSearch = () => {
     setSearchQuery("");
     setPaysFilter("all");
     setCycleFilter("all");
     setSortBy("score_desc");
+    setPage(1);
+  };
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   if (!profile) {
     return (
       <div className="min-w-0">
-        <h1 className="break-words text-2xl font-extrabold text-foreground sm:text-3xl">Mes Opportunités</h1>
+        <h1 className="break-words text-2xl font-extrabold text-foreground sm:text-3xl">
+          Mes Opportunités
+        </h1>
         <p className="mt-2 text-muted">
           Fonctionnalité 2 & 3 : filtrage et organisation des bourses selon votre profil.
         </p>
         <div className="mt-6 space-y-4">
           <Alert type="info">
             Vous avez un compte, mais pas encore de <strong>profil candidat</strong>.{" "}
-            <Link href="/profil" className="font-semibold underline">Créer mon profil académique</Link>
+            <Link href="/profil" className="font-semibold underline">
+              Créer mon profil académique
+            </Link>
           </Alert>
         </div>
       </div>
@@ -118,7 +150,9 @@ function OpportunitiesContent() {
 
   return (
     <div className="min-w-0">
-      <h1 className="break-words text-2xl font-extrabold text-foreground sm:text-3xl">Mes Opportunités</h1>
+      <h1 className="break-words text-2xl font-extrabold text-foreground sm:text-3xl">
+        Mes Opportunités
+      </h1>
       <p className="mt-2 text-muted">
         {loading
           ? "Chargement des bourses..."
@@ -136,8 +170,9 @@ function OpportunitiesContent() {
       {meta?.excluded !== undefined && meta.excluded > 0 && !hasSearchFilters && (
         <div className="mt-4">
           <Alert type="info">
-            {meta.excluded} bourse{meta.excluded > 1 ? "s" : ""} masquée{meta.excluded > 1 ? "s" : ""},
-            incompatible{meta.excluded > 1 ? "s" : ""} avec votre niveau d&apos;études.
+            {meta.excluded} bourse{meta.excluded > 1 ? "s" : ""} masquée
+            {meta.excluded > 1 ? "s" : ""}, incompatible{meta.excluded > 1 ? "s" : ""} avec
+            votre niveau d&apos;études.
           </Alert>
         </div>
       )}
@@ -195,13 +230,20 @@ function OpportunitiesContent() {
           ))}
         </div>
       ) : matchedForTab.length > 0 ? (
-        <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
-          {matchedForTab.map((m) => (
-            <div key={m.scholarship.id} className="min-w-0">
-              <ScholarshipCard scholarship={m.scholarship} match={m} />
-            </div>
-          ))}
-        </div>
+        <>
+          <p className="mt-6 text-center text-sm text-muted">
+            Page {page} sur {totalPages} ({matchedForTab.length} bourse
+            {matchedForTab.length > 1 ? "s" : ""} dans cet onglet)
+          </p>
+          <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2">
+            {pageItems.map((m) => (
+              <div key={m.scholarship.id} className="min-w-0">
+                <ScholarshipCard scholarship={m.scholarship} match={m} />
+              </div>
+            ))}
+          </div>
+          <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+        </>
       ) : (
         <div className="mt-8 text-center">
           <p className="text-muted">
@@ -235,7 +277,6 @@ export default function OpportunitesPage() {
           </RequireAuth>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

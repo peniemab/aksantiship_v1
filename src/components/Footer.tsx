@@ -4,12 +4,10 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { AuthNavButtons } from "@/components/AuthNavButtons";
 import { useAuth } from "@/context/AuthContext";
-import { AppButton } from "@/components/ui/AppButton";
 import {
   FOOTER_PLATFORM_LINKS,
   PUBLIC_NAV_LINKS,
 } from "@/lib/marketing";
-import { APP_NAV_LINKS } from "@/lib/navigation";
 
 function FooterLink({
   href,
@@ -45,11 +43,14 @@ function FooterColumn({
   );
 }
 
+/** Footer vitrine — visible uniquement hors session (site marketing / auth / légal). */
 export function Footer() {
-  const { user } = useAuth();
-  const isAuthenticated = Boolean(user);
+  const { user, isLoading } = useAuth();
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterSent, setNewsletterSent] = useState(false);
+
+  // Compte connecté = espace application : pas de footer marketing
+  if (!isLoading && user) return null;
 
   function handleNewsletter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +60,6 @@ export function Footer() {
 
   return (
     <footer className="border-t border-white/10 bg-foreground text-white">
-      {/* Bandeau CTA — équivalent « Demander une démo » adapté à Aksantiship */}
       <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
           <div className="grid gap-8 lg:grid-cols-[1.2fr_auto] lg:items-center lg:gap-12">
@@ -73,19 +73,12 @@ export function Footer() {
               </p>
             </div>
             <div className="lg:justify-end">
-              {isAuthenticated ? (
-                <AppButton href="/tableau-de-bord" variant="primary">
-                  Ouvrir l&apos;application
-                </AppButton>
-              ) : (
-                <AuthNavButtons variant="dark" />
-              )}
+              <AuthNavButtons variant="dark" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Colonnes principales — espacement proportionnel gauche → droite */}
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-6">
           <FooterColumn title="Explorer" className="shrink-0">
@@ -94,12 +87,6 @@ export function Footer() {
                 <FooterLink href={link.href}>{link.label}</FooterLink>
               </li>
             ))}
-            {isAuthenticated &&
-              APP_NAV_LINKS.slice(0, 3).map((link) => (
-                <li key={link.href}>
-                  <FooterLink href={link.href}>{link.label}</FooterLink>
-                </li>
-              ))}
           </FooterColumn>
 
           <FooterColumn title="Plateforme" className="shrink-0">
@@ -142,7 +129,6 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Copyright */}
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-center text-sm text-white/45 sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <p>© {new Date().getFullYear()} Aksantiship. Tous droits réservés.</p>

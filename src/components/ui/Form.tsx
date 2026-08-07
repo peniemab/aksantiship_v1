@@ -31,7 +31,7 @@ export function FormField({
 
 /** text-base (16px) évite le zoom automatique iOS/Android au focus */
 const inputClass =
-  "box-border w-full min-w-0 max-w-full rounded-xl border-2 border-foreground/15 bg-white px-4 py-3 text-base leading-normal outline-none transition focus:border-aksanti-red focus:ring-2 focus:ring-aksanti-red/20 disabled:bg-surface disabled:text-muted";
+  "box-border w-full min-w-0 max-w-full rounded-xl border-2 border-border bg-surface-elevated px-4 py-3 text-base leading-normal text-foreground outline-none transition focus:border-aksanti-red focus:ring-2 focus:ring-aksanti-red/20 disabled:bg-surface disabled:text-muted";
 
 /** Hauteur alignée sur les autres champs (Safari/Chrome mobile) */
 const dateInputClass =
@@ -148,10 +148,13 @@ export function Alert({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "border-blue-200 bg-blue-50 text-blue-800",
-    success: "border-green-200 bg-green-50 text-green-800",
-    warning: "border-amber-200 bg-amber-50 text-amber-800",
-    error: "border-red-200 bg-red-50 text-red-800",
+    info: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200",
+    success:
+      "border-green-200 bg-green-50 text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-200",
+    warning:
+      "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
+    error:
+      "border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200",
   };
   return (
     <div className={`rounded-xl border px-4 py-3 text-sm ${styles[type]}`}>{children}</div>
