@@ -102,21 +102,18 @@ Le lien de confirmation utilise déjà :
 Confirmez votre compte Aksantiship
 ```
 
-**Body :**
+**Body (recommandé — marche sur un autre appareil) :**
 ```html
 <h2>Bienvenue sur Aksantiship</h2>
 <p>Cliquez sur le lien ci-dessous pour confirmer votre adresse e-mail :</p>
-<p><a href="{{ .ConfirmationURL }}">Confirmer mon compte</a></p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/tableau-de-bord">Confirmer mon compte</a></p>
 <p>Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.</p>
 <p>— L'équipe Aksantiship</p>
 ```
 
-Le lien `{{ .ConfirmationURL }}` doit renvoyer vers :
-`https://aksantiship.vercel.app/auth/callback?code=...`
-(puis redirection vers le tableau de bord).
+`Site URL` (Authentication → URL Configuration) doit être `https://aksantiship.com` (pas localhost).
 
-Si le clic ouvre une page « créez un compte », le callback n’a pas reçu le `code` :
-vérifiez que **Redirect URLs** contient bien `https://aksantiship.vercel.app/**`.
+**Éviter** `{{ .ConfirmationURL }}` seul : ce flux PKCE échoue souvent si le lien est ouvert dans l’app mail ou sur un autre téléphone (« lien expiré / déjà utilisé » + « aucune inscription sur cet appareil »).
 
 ### Reset password
 
@@ -129,13 +126,10 @@ Réinitialisez votre mot de passe Aksantiship
 ```html
 <h2>Mot de passe oublié</h2>
 <p>Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe :</p>
-<p><a href="{{ .ConfirmationURL }}">Réinitialiser mon mot de passe</a></p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reinitialiser-mot-de-passe">Réinitialiser mon mot de passe</a></p>
 <p>Ce lien expire sous peu. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
 <p>— L'équipe Aksantiship</p>
 ```
-
-Le lien doit renvoyer vers :
-`https://aksantiship.com/auth/callback?code=...&next=/auth/reinitialiser-mot-de-passe`
 
 ---
 
@@ -144,7 +138,7 @@ Le lien doit renvoyer vers :
 1. SMTP Resend activé dans Supabase
 2. Inscription avec **l’e-mail de ton compte Resend** (si tu utilises `onboarding@resend.dev`)
 3. Ouvrir la boîte mail → cliquer le lien
-4. Arrivée sur `/auth/callback` → `/auth/verifier-email` → compte confirmé → tableau de bord
+4. Arrivée sur `/auth/confirm` → session créée → tableau de bord
 5. Si besoin : bouton **Renvoyer l’e-mail** sur `/auth/verifier-email`
 
 ### Erreurs fréquentes
@@ -153,8 +147,9 @@ Le lien doit renvoyer vers :
 |----------|-------|-----|
 | Pas d’e-mail | SMTP default Supabase / quota | Activer Resend (étape 2) |
 | Resend refuse l’envoi | Destinataire ≠ compte Resend | En test, n’envoyer qu’à ton e-mail Resend |
-| Lien « invalide ou expiré » | Redirect URL absente | Ajouter `http://localhost:3000/**` |
-| Lien pointe localhost en prod | `NEXT_PUBLIC_APP_BASE_URL` manquant sur Vercel | Définir l’URL prod |
+| Lien « invalide / déjà utilisé » + « aucune inscription sur cet appareil » | Template encore en `ConfirmationURL` (PKCE) | Passer au lien `TokenHash` → `/auth/confirm` (étape 5) |
+| Lien « invalide ou expiré » | Redirect URL absente | Ajouter `https://aksantiship.com/**` |
+| Lien pointe localhost en prod | `APP_BASE_URL` manquant sur Vercel | Définir l’URL prod |
 | E-mail en spam | Pas de DKIM | Vérifier le domaine Resend |
 
 ---

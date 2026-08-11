@@ -6,7 +6,7 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
-import { safeRedirect } from "@/lib/navigation";
+import { isPublicMarketingPath, safeRedirect } from "@/lib/navigation";
 
 function ConnexionForm() {
   const { login } = useAuth();
@@ -52,7 +52,10 @@ function ConnexionForm() {
       return;
     }
     clearDraft();
-    router.push(redirectTo);
+    // Connecté → application (pas le site vitrine)
+    const destination =
+      !redirectTo || isPublicMarketingPath(redirectTo) ? "/tableau-de-bord" : redirectTo;
+    router.push(destination);
   };
 
   const forgotHref = form.email.trim()

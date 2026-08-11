@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Bell, Search } from "lucide-react";
+import { Bell } from "lucide-react";
 
 function useTimeGreeting(): string {
   const [greeting, setGreeting] = useState("Bonjour");
@@ -23,7 +23,7 @@ export function DashboardTopBar() {
   const greeting = useTimeGreeting();
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-border bg-surface-elevated/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="z-30 flex shrink-0 items-center justify-between gap-4 border-b border-border bg-surface-elevated/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
       <div className="min-w-0">
         <p className="truncate text-lg font-bold text-foreground sm:text-xl">
           {greeting} {user?.prenom ?? "candidat"}
@@ -45,13 +45,6 @@ export function DashboardTopBar() {
           </Link>
         )}
         <ThemeToggle />
-        <Link
-          href="/opportunites"
-          className="flex size-10 items-center justify-center rounded-full border border-border text-muted transition hover:border-aksanti-red/30 hover:text-aksanti-red"
-          aria-label="Rechercher des bourses"
-        >
-          <Search className="size-5" strokeWidth={2} />
-        </Link>
         <button
           type="button"
           className="relative flex size-10 items-center justify-center rounded-full border border-border text-muted transition hover:border-aksanti-red/30 hover:text-aksanti-red"

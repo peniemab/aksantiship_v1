@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +13,7 @@ import {
   type NavLinkBadge,
 } from "@/lib/navigation";
 import { AuthNavButtons } from "@/components/AuthNavButtons";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 function NavBadge({ type }: { type: NavLinkBadge }) {
@@ -260,21 +260,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-surface-elevated/95 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[3.75rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href={logoHref} className="flex min-w-0 shrink items-center gap-2.5">
-          <Image
-            src="/logo.png"
-            alt="Aksantiship"
-            width={180}
-            height={48}
-            className="h-8 w-auto max-w-[9.5rem] sm:h-10 sm:max-w-none"
-            priority
-          />
+        <div className="flex min-w-0 shrink items-center gap-2.5">
+          <BrandLogo href={logoHref} priority imageClassName="h-8 w-auto max-w-[9.5rem] sm:h-10 sm:max-w-none" />
           {user && (
             <span className="hidden rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted lg:inline">
               Application
             </span>
           )}
-        </Link>
+        </div>
 
         {user && (
           <nav className="hidden flex-1 items-center justify-center gap-0.5 lg:flex">

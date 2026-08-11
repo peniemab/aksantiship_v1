@@ -11,6 +11,7 @@ import {
   computeProfileCompletion,
   profileInitials,
 } from "@/lib/profile-completion";
+import { formatGrade, resolveGradingScale } from "@/lib/grading";
 import type { CandidateProfile, UserAccount } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import {
@@ -22,6 +23,7 @@ import {
   LogOut,
   Pencil,
   Shield,
+  Sparkles,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -180,6 +182,7 @@ export function ProfileOverview({
   const activityLabel = labelOf(ACTIVITY_OPTIONS, profile.activiteEnCours);
   const englishLabel = labelOf(ENGLISH_LEVEL_OPTIONS, profile.niveauAnglais);
   const parentalLabel = labelOf(PARENTAL_STATUS_OPTIONS, profile.statutParental);
+  const scale = resolveGradingScale(profile.systemeNotation);
   const subtitle = profile.filiere
     ? `${niveauLabel} · ${profile.filiere}`
     : niveauLabel;
@@ -241,6 +244,13 @@ export function ProfileOverview({
             />
             <Field label="Passeport" value={profile.passeport ? "Oui" : "Non"} />
             <Link
+              href="/analyse-profil"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-aksanti-red hover:underline"
+            >
+              <Sparkles className="size-4" strokeWidth={2} aria-hidden />
+              Voir l&apos;analyse du profil
+            </Link>
+            <Link
               href={`/auth/mot-de-passe-oublie?email=${encodeURIComponent(user.email)}`}
               className="inline-flex items-center gap-2 text-sm font-semibold text-aksanti-red hover:underline"
             >
@@ -259,16 +269,9 @@ export function ProfileOverview({
             <Field label="Filière" value={profile.filiere ?? "—"} />
             <Field
               label="Moyenne dernier diplôme"
-              value={
-                profile.moyenneDernierDiplome != null
-                  ? String(profile.moyenneDernierDiplome)
-                  : "—"
-              }
+              value={formatGrade(profile.moyenneDernierDiplome, scale)}
             />
-            <Field
-              label="Moyenne bac"
-              value={profile.moyenneBac != null ? String(profile.moyenneBac) : "—"}
-            />
+            <Field label="Moyenne bac" value={formatGrade(profile.moyenneBac, scale)} />
             {profile.activiteEnCours === "travailleur" && (
               <>
                 <Field

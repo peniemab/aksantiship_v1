@@ -10,6 +10,13 @@ import {
 } from "./education-levels";
 import { matchesNationalityFilter } from "@/lib/bourses/france-country-map";
 import type { CandidateProfile, Scholarship, StudyCycle } from "./types";
+import {
+  ACADEMIC_POTENTIAL_LABELS,
+  academicScoreBonus,
+  formatGrade,
+  getAcademicPotential,
+  toPercent,
+} from "./grading";
 
 export interface ScholarshipMatch {
   scholarship: Scholarship;
@@ -81,7 +88,11 @@ export function matchScholarshipToProfile(
 
   let score = 50 + matchingCycles.length * 20;
 
-  if (profile.moyenneDernierDiplome && profile.moyenneDernierDiplome >= 70) score += 10;
+  const moyennePct =
+    profile.moyenneDernierDiplome != null
+      ? toPercent(profile.moyenneDernierDiplome, profile.systemeNotation)
+      : null;
+  if (moyennePct != null) score += academicScoreBonus(moyennePct);
   if (profile.passeport) score += 5;
   if (profile.certificatLangue !== "Aucun") score += 10;
   if (scholarship.status === "encours") score += 5;
@@ -131,8 +142,26 @@ export function analyzeProfile(
     `Cycles accessibles : ${cyclesEligibles.map((c) => STUDY_CYCLE_LABELS[c]).join(", ")}`,
   );
 
-  if (profile.moyenneDernierDiplome && profile.moyenneDernierDiplome >= 70) {
-    strengths.push(`Excellente moyenne académique (${profile.moyenneDernierDiplome}%)`);
+  if (profile.moyenneDernierDiplome != null) {
+    const pct = toPercent(profile.moyenneDernierDiplome, profile.systemeNotation);
+    const potential = getAcademicPotential(pct);
+    const gradeLabel = formatGrade(
+      profile.moyenneDernierDiplome,
+      profile.systemeNotation,
+    );
+    if (potential === "tres_eleve" || potential === "eleve") {
+      strengths.push(
+        `Moyenne académique solide (${gradeLabel} ≈ ${Math.round(pct)}% RDC) — potentiel ${ACADEMIC_POTENTIAL_LABELS[potential].toLowerCase()}`,
+      );
+    } else if (potential === "moyen") {
+      strengths.push(
+        `Moyenne académique correcte (${gradeLabel} ≈ ${Math.round(pct)}% RDC)`,
+      );
+    } else if (potential === "faible" || potential === "tres_faible") {
+      recommendations.push(
+        `Votre moyenne (${gradeLabel} ≈ ${Math.round(pct)}% RDC) limite l'accès aux bourses au mérite. Priorisez les programmes sociaux / partenariats ou renforcez le dossier.`,
+      );
+    }
   }
   if (profile.passeport) strengths.push("Passeport disponible");
   if (profile.nationalite?.trim()) {

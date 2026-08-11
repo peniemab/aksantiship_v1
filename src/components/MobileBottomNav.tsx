@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { isNavActive } from "@/lib/navigation";
 import {
+  Bookmark,
   GraduationCap,
   LayoutDashboard,
-  MapPinned,
-  Sparkles,
+  MessageSquare,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -16,8 +16,8 @@ import {
 const BOTTOM_NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/tableau-de-bord", label: "Accueil", Icon: LayoutDashboard },
   { href: "/opportunites", label: "Bourses", Icon: GraduationCap },
-  { href: "/pays", label: "Pays", Icon: MapPinned },
-  { href: "/analyse-profil", label: "Analyse", Icon: Sparkles },
+  { href: "/messages", label: "Messages", Icon: MessageSquare },
+  { href: "/favoris", label: "Favoris", Icon: Bookmark },
   { href: "/profil", label: "Profil", Icon: UserRound },
 ];
 
@@ -28,6 +28,11 @@ function shouldHideBottomNav(pathname: string): boolean {
   // Page détail bourse : CTA sticky déjà en bas
   if (/^\/opportunites\/[^/]+$/.test(pathname)) return true;
   return false;
+}
+
+/** Pages en shell plein écran : pas de spacer body (évite double scroll). */
+function usesViewportShell(pathname: string): boolean {
+  return pathname === "/tableau-de-bord" || pathname.startsWith("/abonnement");
 }
 
 /** Navigation bas d'écran — mobile uniquement, utilisateurs connectés. */
@@ -82,7 +87,9 @@ export function MobileBottomNavSpacer() {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
 
-  if (isLoading || !user || shouldHideBottomNav(pathname)) return null;
+  if (isLoading || !user || shouldHideBottomNav(pathname) || usesViewportShell(pathname)) {
+    return null;
+  }
 
   return (
     <div

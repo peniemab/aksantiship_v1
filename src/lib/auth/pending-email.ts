@@ -3,15 +3,41 @@ export const PENDING_EMAIL_KEY = "aksantiship_pending_email";
 
 export function savePendingEmail(email: string) {
   if (typeof window === "undefined") return;
-  sessionStorage.setItem(PENDING_EMAIL_KEY, email.trim().toLowerCase());
+  const value = email.trim().toLowerCase();
+  try {
+    localStorage.setItem(PENDING_EMAIL_KEY, value);
+  } catch {
+    /* private mode / quota */
+  }
+  try {
+    sessionStorage.setItem(PENDING_EMAIL_KEY, value);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function loadPendingEmail(): string | null {
   if (typeof window === "undefined") return null;
-  return sessionStorage.getItem(PENDING_EMAIL_KEY);
+  try {
+    return (
+      localStorage.getItem(PENDING_EMAIL_KEY) ||
+      sessionStorage.getItem(PENDING_EMAIL_KEY)
+    );
+  } catch {
+    return null;
+  }
 }
 
 export function clearPendingEmail() {
   if (typeof window === "undefined") return;
-  sessionStorage.removeItem(PENDING_EMAIL_KEY);
+  try {
+    localStorage.removeItem(PENDING_EMAIL_KEY);
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionStorage.removeItem(PENDING_EMAIL_KEY);
+  } catch {
+    /* ignore */
+  }
 }

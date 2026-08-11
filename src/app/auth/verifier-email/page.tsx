@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert, Button } from "@/components/ui/Form";
+import { Alert, Button, Input } from "@/components/ui/Form";
 import { useAuth } from "@/context/AuthContext";
-import { loadPendingEmail } from "@/lib/auth/pending-email";
+import { loadPendingEmail, savePendingEmail } from "@/lib/auth/pending-email";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -11,7 +11,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   auth_callback_missing_code:
     "Lien de confirmation incomplet. Rouvrez le lien depuis votre e-mail, ou renvoyez un nouvel e-mail.",
   auth_callback_exchange_failed:
-    "Impossible de valider le lien (expiré ou déjà utilisé). Renvoyez un e-mail de confirmation, puis cliquez sur le nouveau lien.",
+    "Impossible de valider le lien (expiré, déjà utilisé, ou ouvert hors du navigateur d'inscription). Si votre compte est déjà confirmé, connectez-vous. Sinon, renvoyez un e-mail et cliquez sur le nouveau lien.",
 };
 
 function VerifierEmailContent() {
@@ -21,6 +21,7 @@ function VerifierEmailContent() {
   const callbackError = searchParams.get("error");
 
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState("");
   const [message, setMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(
     null,
   );
@@ -62,27 +63,72 @@ function VerifierEmailContent() {
   if (!displayEmail) {
     return (
       <div className="rounded-2xl border border-border bg-white p-8 shadow-sm text-center">
-        <Alert type="warning">
-          Aucune inscription en cours sur cet appareil. Créez un compte, ou connectez-vous
-          après avoir confirmé votre e-mail.
-        </Alert>
+        <h1 className="text-2xl font-extrabold text-foreground">Confirmation d&apos;e-mail</h1>
+        <p className="mt-3 text-sm text-muted">
+          Aucune inscription en cours détectée sur cet appareil (lien ouvert depuis un autre
+          téléphone / navigateur, ou session effacée).
+        </p>
+
         {message && (
           <div className="mt-4 text-left">
             <Alert type={message.type}>{message.text}</Alert>
           </div>
         )}
-        <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <Link
-            href="/auth/inscription"
-            className="inline-block text-sm font-semibold text-aksanti-red hover:underline"
+
+        <div className="mt-6 text-left space-y-3">
+          <Alert type="info">
+            Si vous avez déjà cliqué sur le lien de confirmation, votre compte est souvent déjà
+            activé — connectez-vous avec votre mot de passe.
+          </Alert>
+          <label className="block text-sm font-medium text-foreground">
+            Sinon, saisissez votre e-mail pour renvoyer le lien
+          </label>
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder="vous@exemple.com"
+            value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)}
+          />
+          <Button
+            type="button"
+            className="w-full"
+            disabled={resending || !emailInput.trim()}
+            onClick={() => {
+              void (async () => {
+                setMessage(null);
+                setResending(true);
+                savePendingEmail(emailInput);
+                setPendingEmail(emailInput.trim().toLowerCase());
+                const err = await resendVerificationEmail(emailInput);
+                setResending(false);
+                if (err) {
+                  setMessage({ type: "error", text: err });
+                  return;
+                }
+                setMessage({
+                  type: "success",
+                  text: "Un nouvel e-mail de confirmation a été envoyé. Vérifiez aussi vos spams.",
+                });
+              })();
+            }}
           >
-            Créer un compte
-          </Link>
+            {resending ? "Envoi…" : "Renvoyer l'e-mail de confirmation"}
+          </Button>
+        </div>
+
+        <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
             href="/auth/connexion"
             className="inline-block text-sm font-semibold text-aksanti-red hover:underline"
           >
             Se connecter
+          </Link>
+          <Link
+            href="/auth/inscription"
+            className="inline-block text-sm font-semibold text-aksanti-red hover:underline"
+          >
+            Créer un compte
           </Link>
         </div>
       </div>

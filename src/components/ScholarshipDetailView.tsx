@@ -1,6 +1,8 @@
 "use client";
 
 import { CountryFlag } from "@/components/CountryFlag";
+import { BrandLogo } from "@/components/BrandLogo";
+import { FavoriteToggleButton } from "@/components/FavoriteToggleButton";
 import { ScholarshipApplicationBadge } from "@/components/ScholarshipApplicationBadge";
 import { getScholarshipOfficialLinkLabel } from "@/lib/bourses/canada-application";
 import { STUDY_CYCLE_LABELS } from "@/lib/education-levels";
@@ -9,7 +11,6 @@ import { formatDate } from "@/lib/utils";
 import {
   ArrowLeft,
   ArrowRight,
-  Bookmark,
   CalendarDays,
   CircleDollarSign,
   FileText,
@@ -165,15 +166,8 @@ export function ScholarshipDetailView({ scholarship }: { scholarship: Scholarshi
           >
             <ArrowLeft className="size-5" strokeWidth={2} />
           </Link>
-          <p className="text-lg font-extrabold tracking-tight text-aksanti-red">Aksantiship</p>
-          <button
-            type="button"
-            className="inline-flex size-10 items-center justify-center rounded-full text-muted transition hover:bg-surface-elevated hover:text-aksanti-red active:scale-95"
-            title="Favoris bientôt disponibles"
-            aria-label="Favoris (bientôt)"
-          >
-            <Bookmark className="size-5" strokeWidth={2} />
-          </button>
+          <BrandLogo href={false} imageClassName="h-7 w-auto max-w-[8.5rem]" />
+          <FavoriteToggleButton scholarshipId={scholarship.id} />
         </div>
       </header>
 

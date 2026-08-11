@@ -1,13 +1,15 @@
 export const PRIMARY_APP_NAV = [
   { label: "Tableau de bord", href: "/tableau-de-bord" },
   { label: "Bourses", href: "/opportunites" },
-  { label: "Par pays", href: "/pays" },
-  { label: "Analyse", href: "/analyse-profil" },
+  { label: "Favoris", href: "/favoris" },
+  { label: "Messages", href: "/messages" },
 ] as const;
 
 export const APP_NAV_LINKS = [
   ...PRIMARY_APP_NAV,
   { label: "Mon profil", href: "/profil" },
+  { label: "Analyse du profil", href: "/analyse-profil" },
+  { label: "Par pays", href: "/pays" },
   { label: "Abonnement", href: "/abonnement" },
   { label: "Accompagnement", href: "/accompagnement" },
 ] as const;

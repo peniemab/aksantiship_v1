@@ -58,7 +58,7 @@ interface AuthContextValue {
   /** Rafraîchit la session et renvoie true si l'e-mail est confirmé côté Supabase. */
   refreshEmailVerification: () => Promise<boolean>;
   /** Renvoie l'e-mail de confirmation Supabase. null = ok, string = erreur. */
-  resendVerificationEmail: () => Promise<string | null>;
+  resendVerificationEmail: (emailOverride?: string) => Promise<string | null>;
   /** Envoie le lien de réinitialisation Supabase. null = ok, string = erreur. */
   resetPasswordRequest: (email: string) => Promise<string | null>;
   /** Met à jour le MDP puis déconnecte (l'utilisateur se reconnecte ensuite). */
@@ -328,15 +328,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return Boolean(data.user.email_confirmed_at);
   }, [syncFromSupabaseUser]);
 
-  const resendVerificationEmail = useCallback(async (): Promise<string | null> => {
-    const { loadPendingEmail } = await import("@/lib/auth/pending-email");
-    const email = session?.user.email || loadPendingEmail();
+  const resendVerificationEmail = useCallback(async (emailOverride?: string): Promise<string | null> => {
+    const { loadPendingEmail, savePendingEmail } = await import("@/lib/auth/pending-email");
+    const email = (emailOverride?.trim() || session?.user.email || loadPendingEmail() || "").trim();
     if (!email) {
       return "Aucun compte en attente de confirmation.";
     }
     if (!isSupabaseConfigured()) {
       return "Configuration Supabase manquante. Vérifiez .env.local (local) ou les variables Vercel (prod), puis relancez le serveur.";
     }
+
+    savePendingEmail(email);
 
     const supabase = createClient();
     const { error } = await supabase.auth.resend({

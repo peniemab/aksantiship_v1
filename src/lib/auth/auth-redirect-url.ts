@@ -24,14 +24,32 @@ export function authCallbackUrl(nextPath: string): string {
 }
 
 /**
- * URL de callback pour les e-mails Auth (confirmation signup).
+ * URL de callback pour les e-mails Auth (fallback ConfirmationURL / PKCE).
  * Toujours basée sur APP_BASE_URL (domaine public), jamais sur localhost —
  * sinon le lien dans la boîte mail pointe vers une machine inaccessible.
+ *
+ * Préférer le template TokenHash → /auth/confirm (voir authEmailConfirmUrl)
+ * pour que la confirmation marche sur un autre appareil.
  */
 export function authEmailCallbackUrl(nextPath: string): string {
   const next = nextPath.startsWith("/") ? nextPath : `/${nextPath}`;
   const params = new URLSearchParams({ next });
   return `${stripTrailingSlash(appBaseUrl())}/auth/callback?${params.toString()}`;
+}
+
+/**
+ * Cible recommandée pour le template Supabase « Confirm signup »
+ * (à coller dans le dashboard, avec {{ .TokenHash }}) :
+ * `{APP_BASE_URL}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/tableau-de-bord`
+ */
+export function authEmailConfirmUrl(nextPath = "/tableau-de-bord"): string {
+  const next = nextPath.startsWith("/") ? nextPath : `/${nextPath}`;
+  const params = new URLSearchParams({
+    token_hash: "{{ .TokenHash }}",
+    type: "signup",
+    next,
+  });
+  return `${stripTrailingSlash(appBaseUrl())}/auth/confirm?${params.toString()}`;
 }
 
 /** Page de saisie du nouveau mot de passe (après clic sur le lien e-mail). */

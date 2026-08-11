@@ -25,48 +25,31 @@ export function Pagination({
 }) {
   if (totalPages <= 1) return null;
 
-  const pages: number[] = [];
-  const windowSize = 5;
-  let start = Math.max(1, page - Math.floor(windowSize / 2));
-  const end = Math.min(totalPages, start + windowSize - 1);
-  start = Math.max(1, end - windowSize + 1);
-  for (let i = start; i <= end; i += 1) pages.push(i);
-
   return (
     <nav
-      className="mt-8 flex flex-wrap items-center justify-center gap-2"
+      className="mt-8 flex items-center justify-center gap-3"
       aria-label="Pagination des bourses"
     >
       <button
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
-        className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground/70 transition hover:border-aksanti-red/30 hover:text-aksanti-red disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex size-10 items-center justify-center rounded-lg border border-border text-lg font-semibold text-foreground/70 transition hover:border-aksanti-red/30 hover:text-aksanti-red disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label="Page précédente"
       >
-        Précédent
+        ‹
       </button>
-      {pages.map((p) => (
-        <button
-          key={p}
-          type="button"
-          onClick={() => onPageChange(p)}
-          aria-current={p === page ? "page" : undefined}
-          className={`min-w-9 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-            p === page
-              ? "bg-aksanti-red text-white"
-              : "border border-border text-foreground/70 hover:border-aksanti-red/30 hover:text-aksanti-red"
-          }`}
-        >
-          {p}
-        </button>
-      ))}
+      <span className="min-w-[5.5rem] text-center text-sm font-medium text-muted">
+        {page} / {totalPages}
+      </span>
       <button
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground/70 transition hover:border-aksanti-red/30 hover:text-aksanti-red disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex size-10 items-center justify-center rounded-lg border border-border text-lg font-semibold text-foreground/70 transition hover:border-aksanti-red/30 hover:text-aksanti-red disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label="Page suivante"
       >
-        Suivant
+        ›
       </button>
     </nav>
   );

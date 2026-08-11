@@ -4,12 +4,16 @@ export type DiplomaLevel =
   | "licence"
   | "master";
 
-export type ActivityStatus = "eleve" | "etudiant" | "travailleur";
+export type ActivityStatus = "eleve" | "etudiant" | "travailleur" | "aucune";
 
 export type ParentalStatus =
   | "deux_parents_vivants"
   | "orphelin_pere"
-  | "orphelin_mere";
+  | "orphelin_mere"
+  | "orphelin_pere_mere";
+
+/** Échelle de notation déclarée par le candidat (notes stockées en valeur brute). */
+export type GradingScale = "sur_10" | "sur_20" | "sur_100" | "gpa_4";
 
 export type EnglishLevel =
   | "debutant"
@@ -57,8 +61,11 @@ export interface CandidateProfile {
   niveauEtudes: EducationLevel;
   dernierDiplome: DiplomaLevel;
   filiere?: string;
+  /** Notes brutes dans l'échelle `systemeNotation` (défaut historique : sur 100). */
   moyenneDernierDiplome?: number;
   moyenneBac?: number;
+  /** Échelle des moyennes ; absente sur les anciens profils → traité comme sur_100. */
+  systemeNotation?: GradingScale;
   activiteEnCours: ActivityStatus;
   niveauAnglais: EnglishLevel;
   statutParental: ParentalStatus;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { MobileBottomNav, MobileBottomNavSpacer } from "@/components/MobileBottomNav";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme-script";
@@ -31,9 +32,11 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col overflow-x-hidden bg-background font-sans text-foreground">
         <AuthProvider>
           <ThemeProvider>
-            {children}
-            <MobileBottomNavSpacer />
-            <MobileBottomNav />
+            <FavoritesProvider>
+              {children}
+              <MobileBottomNavSpacer />
+              <MobileBottomNav />
+            </FavoritesProvider>
           </ThemeProvider>
         </AuthProvider>
       </body>

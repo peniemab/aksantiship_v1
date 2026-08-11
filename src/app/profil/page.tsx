@@ -9,6 +9,7 @@ import {
   DOCUMENT_OPTIONS,
   EDUCATION_LEVEL_OPTIONS,
   ENGLISH_LEVEL_OPTIONS,
+  GRADING_SCALE_OPTIONS,
   LANGUAGE_CERTIFICATES,
   NATIONALITY_OPTIONS,
   PARENTAL_STATUS_OPTIONS,
@@ -16,8 +17,14 @@ import {
 import { suggestEducationLevel } from "@/lib/education-levels";
 import type { EducationLevel } from "@/lib/education-levels";
 import { computeFormCompletion } from "@/lib/profile-completion";
-import type { ActivityStatus, CandidateProfile, DiplomaLevel } from "@/lib/types";
+import type { ActivityStatus, CandidateProfile, DiplomaLevel, GradingScale } from "@/lib/types";
 import { calculateAge, canUpdateProfile } from "@/lib/utils";
+import {
+  DEFAULT_GRADING_SCALE,
+  gradingScaleMax,
+  gradingScaleStep,
+  resolveGradingScale,
+} from "@/lib/grading";
 import { useAuth } from "@/context/AuthContext";
 import { Header } from "@/components/Header";
 import Link from "next/link";
@@ -47,6 +54,7 @@ type ProfileFormState = {
   filiere: string;
   moyenneDernierDiplome: string;
   moyenneBac: string;
+  systemeNotation: GradingScale;
   activiteEnCours: ActivityStatus | "";
   niveauAnglais: string;
   statutParental: string;
@@ -69,6 +77,7 @@ const emptyForm: ProfileFormState = {
   filiere: "",
   moyenneDernierDiplome: "",
   moyenneBac: "",
+  systemeNotation: DEFAULT_GRADING_SCALE,
   activiteEnCours: "",
   niveauAnglais: "",
   statutParental: "",
@@ -158,6 +167,9 @@ function ProfileForm() {
   const isPrimary = form.dernierDiplome === "certificat_primaire";
   const isBac = form.dernierDiplome === "bac";
   const isTravailleur = form.activiteEnCours === "travailleur";
+  const gradingScale = resolveGradingScale(form.systemeNotation);
+  const gradeMax = gradingScaleMax(gradingScale);
+  const gradeStep = gradingScaleStep(gradingScale);
   const isEditing = !!profile;
   const canEdit = !isEditing || canUpdateProfile(profile?.updatedAt, hasActiveSubscription);
   const wizardCompletion = computeFormCompletion(form);
@@ -188,6 +200,7 @@ function ProfileForm() {
         filiere: profile.filiere ?? "",
         moyenneDernierDiplome: profile.moyenneDernierDiplome?.toString() ?? "",
         moyenneBac: profile.moyenneBac?.toString() ?? "",
+        systemeNotation: resolveGradingScale(profile.systemeNotation),
         activiteEnCours: profile.activiteEnCours,
         niveauAnglais: profile.niveauAnglais,
         statutParental: profile.statutParental,
@@ -287,6 +300,20 @@ function ProfileForm() {
       if (!isPrimary && !isBac && !form.moyenneBac) {
         return "Veuillez indiquer votre moyenne au bac.";
       }
+      const scale = resolveGradingScale(form.systemeNotation);
+      const max = gradingScaleMax(scale);
+      if (!isPrimary && form.moyenneDernierDiplome) {
+        const v = parseFloat(form.moyenneDernierDiplome);
+        if (!Number.isFinite(v) || v < 0 || v > max) {
+          return `La moyenne du dernier diplôme doit être entre 0 et ${max}.`;
+        }
+      }
+      if (!isPrimary && !isBac && form.moyenneBac) {
+        const v = parseFloat(form.moyenneBac);
+        if (!Number.isFinite(v) || v < 0 || v > max) {
+          return `La moyenne au bac doit être entre 0 et ${max}.`;
+        }
+      }
       if (isTravailleur) {
         if (!form.anneesExperience) return "Indiquez vos années d'expérience.";
         if (!form.domaineProfessionnel.trim()) return "Indiquez votre domaine professionnel.";
@@ -358,6 +385,7 @@ function ProfileForm() {
       moyenneBac: isBac
         ? parseFloat(form.moyenneDernierDiplome) || undefined
         : parseFloat(form.moyenneBac) || undefined,
+      systemeNotation: resolveGradingScale(form.systemeNotation),
       activiteEnCours: form.activiteEnCours as ActivityStatus,
       niveauAnglais: form.niveauAnglais as CandidateProfile["niveauAnglais"],
       statutParental: form.statutParental as CandidateProfile["statutParental"],
@@ -637,12 +665,41 @@ function ProfileForm() {
                       disabled={!canEdit}
                     />
                   </FormField>
-                  <FormField label="Moyenne obtenue au dernier diplôme" required>
+
+                  <FormField
+                    label="Système de notation"
+                    required
+                    hint="Choisissez l'échelle de votre relevé de notes, puis saisissez les moyennes telles quelles."
+                  >
+                    <Select
+                      value={form.systemeNotation}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          systemeNotation: e.target.value as GradingScale,
+                        })
+                      }
+                      required
+                      disabled={!canEdit}
+                    >
+                      {GRADING_SCALE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+
+                  <FormField
+                    label={`Moyenne obtenue au dernier diplôme (/${gradeMax})`}
+                    required
+                    hint="Indiquez la note telle qu'elle figure sur votre relevé."
+                  >
                     <Input
                       type="number"
                       min="0"
-                      max="100"
-                      step="0.01"
+                      max={gradeMax}
+                      step={gradeStep}
                       value={form.moyenneDernierDiplome}
                       onChange={(e) =>
                         setForm({ ...form, moyenneDernierDiplome: e.target.value })
@@ -655,15 +712,21 @@ function ProfileForm() {
               )}
 
               <FormField
-                label="Moyenne obtenue au bac"
+                label={`Moyenne obtenue au bac (/${gradeMax})`}
                 required={!isBac && !isPrimary}
-                hint={isBac ? "Verrouillé : le bac est votre dernier diplôme" : undefined}
+                hint={
+                  isBac
+                    ? "Verrouillé : le bac est votre dernier diplôme"
+                    : isPrimary
+                      ? undefined
+                      : "Indiquez la note telle qu'elle figure sur votre relevé."
+                }
               >
                 <Input
                   type="number"
                   min="0"
-                  max="100"
-                  step="0.01"
+                  max={gradeMax}
+                  step={gradeStep}
                   value={isBac ? form.moyenneDernierDiplome : form.moyenneBac}
                   onChange={(e) => setForm({ ...form, moyenneBac: e.target.value })}
                   disabled={!canEdit || isBac}

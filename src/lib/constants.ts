@@ -2,6 +2,7 @@ import type {
   ActivityStatus,
   DiplomaLevel,
   EnglishLevel,
+  GradingScale,
   ParentalStatus,
 } from "./types";
 import { EDUCATION_LEVEL_OPTIONS } from "./education-levels";
@@ -19,6 +20,14 @@ export const ACTIVITY_OPTIONS: { value: ActivityStatus; label: string }[] = [
   { value: "eleve", label: "Élève" },
   { value: "etudiant", label: "Étudiant" },
   { value: "travailleur", label: "Travailleur" },
+  { value: "aucune", label: "Aucune activité" },
+];
+
+export const GRADING_SCALE_OPTIONS: { value: GradingScale; label: string }[] = [
+  { value: "sur_100", label: "Sur 100" },
+  { value: "sur_20", label: "Sur 20" },
+  { value: "sur_10", label: "Sur 10" },
+  { value: "gpa_4", label: "GPA sur 4,0" },
 ];
 
 export const ENGLISH_LEVEL_OPTIONS: { value: EnglishLevel; label: string }[] = [
@@ -35,9 +44,10 @@ export const PARENTAL_STATUS_OPTIONS: {
   value: ParentalStatus;
   label: string;
 }[] = [
-  { value: "deux_parents_vivants", label: "Tous les deux parents sont vivants" },
-  { value: "orphelin_pere", label: "Orphelin de père" },
-  { value: "orphelin_mere", label: "Orphelin de mère" },
+  { value: "deux_parents_vivants", label: "Les deux parents sont vivants" },
+  { value: "orphelin_pere", label: "Orphelin(e) de père" },
+  { value: "orphelin_mere", label: "Orphelin(e) de mère" },
+  { value: "orphelin_pere_mere", label: "Orphelin(e) de père et de mère" },
 ];
 
 export const LANGUAGE_CERTIFICATES = [

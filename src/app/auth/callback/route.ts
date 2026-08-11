@@ -64,6 +64,8 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       console.error("auth callback exchangeCodeForSession:", error.message);
+      // Souvent : lien ouvert hors du navigateur d'inscription (pas de code_verifier PKCE).
+      // L'e-mail peut déjà être confirmé côté Supabase → l'utilisateur doit se connecter.
       return redirectWithError("auth_callback_exchange_failed");
     }
     return response;

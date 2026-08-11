@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_NAV } from "@/lib/dashboard-navigation";
 import { getEducationLevelLabel } from "@/lib/education-levels";
 import { computeProfileCompletion, profileInitials } from "@/lib/profile-completion";
+import { BrandLogo } from "@/components/BrandLogo";
 import {
   Bell,
   Bookmark,
@@ -49,14 +50,16 @@ export function DashboardSidebar() {
     : "Complétez votre profil";
 
   return (
-    <aside className="hidden w-72 shrink-0 flex-col border-r border-border bg-surface-elevated lg:flex">
-      <div className="border-b border-border px-5 py-5">
-        <Link href="/" className="text-lg font-extrabold text-aksanti-red">
-          Aksantiship
-        </Link>
+    <aside className="hidden h-full w-72 shrink-0 flex-col overflow-hidden border-r border-border bg-surface-elevated lg:flex">
+      <div className="shrink-0 border-b border-border px-5 py-4">
+        <BrandLogo
+          href="/tableau-de-bord"
+          imageClassName="h-8 w-auto max-w-[10.5rem]"
+          priority
+        />
       </div>
 
-      <div className="border-b border-border px-5 py-5">
+      <div className="shrink-0 border-b border-border px-5 py-5">
         <div className="flex items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-aksanti-red to-ship-orange text-sm font-extrabold text-white">
             {profile
@@ -85,7 +88,7 @@ export function DashboardSidebar() {
         </div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-3">
         {DASHBOARD_NAV.map((item) => {
           const active = isDashboardActive(pathname, item.href);
           const Icon = NAV_ICONS[item.icon];
@@ -112,7 +115,7 @@ export function DashboardSidebar() {
         })}
       </nav>
 
-      <div className="border-t border-border p-4">
+      <div className="shrink-0 border-t border-border p-4">
         <Link
           href="/abonnement"
           className="flex w-full items-center justify-center rounded-full bg-aksanti-red px-4 py-2.5 text-sm font-bold text-white transition hover:bg-aksanti-red-dark"

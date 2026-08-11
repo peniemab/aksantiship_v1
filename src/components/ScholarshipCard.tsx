@@ -2,6 +2,7 @@ import type { Scholarship } from "@/lib/types";
 import type { ScholarshipMatch } from "@/lib/matching";
 import { STUDY_CYCLE_LABELS } from "@/lib/education-levels";
 import { formatDate } from "@/lib/utils";
+import { FavoriteToggleButton } from "@/components/FavoriteToggleButton";
 import { ScholarshipApplicationBadge } from "@/components/ScholarshipApplicationBadge";
 import Link from "next/link";
 
@@ -35,6 +36,7 @@ export function ScholarshipCard({
           <p className="mt-1 break-words text-sm text-muted">{scholarship.paysHote}</p>
         </div>
         <div className="flex shrink-0 flex-row flex-wrap items-center gap-1 sm:flex-col sm:items-end">
+          <FavoriteToggleButton scholarshipId={scholarship.id} size="sm" />
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}>
             {status.label}
           </span>
@@ -102,6 +104,7 @@ export function ScholarshipCardCompact({ scholarship }: { scholarship: Scholarsh
           {scholarship.nom}
         </h3>
         <div className="flex shrink-0 flex-col items-end gap-1">
+          <FavoriteToggleButton scholarshipId={scholarship.id} size="sm" />
           <span
             className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${status.className}`}
           >

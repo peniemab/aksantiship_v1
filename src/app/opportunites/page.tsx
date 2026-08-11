@@ -4,7 +4,6 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { BourseSearchFilters } from "@/components/BourseSearchFilters";
 import { ScholarshipCard } from "@/components/ScholarshipCard";
 import { Pagination } from "@/components/ScholarshipResultsGrid";
-import { ProfileAnalysisCard } from "@/components/ProfileAnalysisCard";
 import { Alert } from "@/components/ui/Form";
 import { useBourses } from "@/hooks/useBourses";
 import {
@@ -14,7 +13,8 @@ import {
   type BourseSortOption,
 } from "@/lib/bourses/filters";
 import { listStaticCountries } from "@/lib/bourses/repository";
-import { analyzeProfile, filterScholarshipsForProfile } from "@/lib/matching";
+import { filterScholarshipsForProfile } from "@/lib/matching";
+import { EDUCATION_LEVEL_OPTIONS } from "@/lib/constants";
 import type { ScholarshipStatus, StudyCycle } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { Header } from "@/components/Header";
@@ -33,7 +33,6 @@ const PAGE_SIZE = 12;
 function OpportunitiesContent() {
   const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState<ScholarshipStatus>("encours");
-  const [showAnalysis, setShowAnalysis] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [paysFilter, setPaysFilter] = useState("all");
   const [cycleFilter, setCycleFilter] = useState<StudyCycle | "all">("all");
@@ -50,10 +49,8 @@ function OpportunitiesContent() {
       : {},
   );
 
-  const analysis = useMemo(
-    () => (profile && bourses.length > 0 ? analyzeProfile(profile, bourses) : null),
-    [profile, bourses],
-  );
+  const niveauLabel =
+    EDUCATION_LEVEL_OPTIONS.find((o) => o.value === profile?.niveauEtudes)?.label ?? "";
 
   const countries = useMemo(() => {
     if (meta?.countries?.length) return meta.countries;
@@ -157,23 +154,13 @@ function OpportunitiesContent() {
         {loading
           ? "Chargement des bourses..."
           : hasSearchFilters
-            ? `${searchFilteredMatches.length} bourse${searchFilteredMatches.length > 1 ? "s" : ""} trouvée${searchFilteredMatches.length > 1 ? "s" : ""} sur ${profileMatches.length} compatible${profileMatches.length > 1 ? "s" : ""} (${analysis?.niveauLabel ?? ""})`
-            : `${profileMatches.length} bourse${profileMatches.length > 1 ? "s" : ""} compatible${profileMatches.length > 1 ? "s" : ""} pour votre niveau (${analysis?.niveauLabel ?? ""})`}
+            ? `${searchFilteredMatches.length} bourse${searchFilteredMatches.length > 1 ? "s" : ""} trouvée${searchFilteredMatches.length > 1 ? "s" : ""} sur ${profileMatches.length} compatible${profileMatches.length > 1 ? "s" : ""}${niveauLabel ? ` (${niveauLabel})` : ""}`
+            : `${profileMatches.length} bourse${profileMatches.length > 1 ? "s" : ""} compatible${profileMatches.length > 1 ? "s" : ""} pour votre niveau${niveauLabel ? ` (${niveauLabel})` : ""}`}
       </p>
 
       {error && (
         <div className="mt-4">
           <Alert type="error">{error}</Alert>
-        </div>
-      )}
-
-      {meta?.excluded !== undefined && meta.excluded > 0 && !hasSearchFilters && (
-        <div className="mt-4">
-          <Alert type="info">
-            {meta.excluded} bourse{meta.excluded > 1 ? "s" : ""} masquée
-            {meta.excluded > 1 ? "s" : ""}, incompatible{meta.excluded > 1 ? "s" : ""} avec
-            votre niveau d&apos;études.
-          </Alert>
         </div>
       )}
 
@@ -191,20 +178,6 @@ function OpportunitiesContent() {
         onSortChange={setSortBy}
         onReset={resetSearch}
       />
-
-      <button
-        type="button"
-        onClick={() => setShowAnalysis(!showAnalysis)}
-        className="mt-6 text-sm font-semibold text-aksanti-red hover:underline"
-      >
-        {showAnalysis ? "Masquer" : "Afficher"} l&apos;analyse du profil
-      </button>
-
-      {showAnalysis && analysis && (
-        <div className="mt-6">
-          <ProfileAnalysisCard analysis={analysis} />
-        </div>
-      )}
 
       <div className="mt-8 -mx-1 flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {tabs.map((tab) => (
@@ -232,8 +205,7 @@ function OpportunitiesContent() {
       ) : matchedForTab.length > 0 ? (
         <>
           <p className="mt-6 text-center text-sm text-muted">
-            Page {page} sur {totalPages} ({matchedForTab.length} bourse
-            {matchedForTab.length > 1 ? "s" : ""} dans cet onglet)
+            {matchedForTab.length} bourse{matchedForTab.length > 1 ? "s" : ""} dans cet onglet
           </p>
           <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2">
             {pageItems.map((m) => (
