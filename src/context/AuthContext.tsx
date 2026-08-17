@@ -64,6 +64,8 @@ interface AuthContextValue {
   /** Met à jour le MDP puis déconnecte (l'utilisateur se reconnecte ensuite). */
   updatePassword: (password: string) => Promise<{ error: string | null; email: string | null }>;
   savePendingProfile: (profile: CandidateProfile) => Promise<void>;
+  /** Enregistre le profil candidat officiel (sans passer par le paiement simulé). */
+  saveProfile: (profile: CandidateProfile) => Promise<void>;
   confirmProfileAfterPayment: () => Promise<void>;
   activateSubscription: () => Promise<void>;
   addAccompaniment: (
@@ -438,6 +440,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const saveProfile = useCallback(
+    async (profile: CandidateProfile) => {
+      if (!session) return;
+      const now = new Date().toISOString();
+      const official: CandidateProfile = {
+        ...profile,
+        createdAt: session.profile?.createdAt ?? profile.createdAt ?? now,
+        updatedAt: now,
+      };
+      const supabase = createClient();
+      await saveCandidateProfile(supabase, session.user.id, official);
+      setSession({
+        ...session,
+        profile: official,
+        pendingProfile: null,
+      });
+    },
+    [session],
+  );
+
   const activateSubscription = useCallback(async () => {
     if (!session) return;
     const now = new Date();
@@ -522,6 +544,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordRequest,
       updatePassword,
       savePendingProfile,
+      saveProfile,
       confirmProfileAfterPayment,
       activateSubscription,
       addAccompaniment,
@@ -539,6 +562,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordRequest,
       updatePassword,
       savePendingProfile,
+      saveProfile,
       confirmProfileAfterPayment,
       activateSubscription,
       addAccompaniment,
