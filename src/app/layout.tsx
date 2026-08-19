@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   description:
     "Aksantiship t'accompagne pas à pas dans la recherche d'une opportunité pour financer tes études à l'international.",
   metadataBase: new URL(appBaseUrl()),
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
   openGraph: {
     type: "website",
     title: "Aksantiship : portail de bourses d'études",
