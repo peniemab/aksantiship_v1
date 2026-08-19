@@ -5,6 +5,7 @@ import { FavoritesProvider } from "@/context/FavoritesContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { MobileBottomNav, MobileBottomNavSpacer } from "@/components/MobileBottomNav";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme-script";
+import { appBaseUrl } from "@/lib/env";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -17,6 +18,28 @@ export const metadata: Metadata = {
   title: "Aksantiship : portail de bourses d'études",
   description:
     "Aksantiship t'accompagne pas à pas dans la recherche d'une opportunité pour financer tes études à l'international.",
+  metadataBase: new URL(appBaseUrl()),
+  openGraph: {
+    type: "website",
+    title: "Aksantiship : portail de bourses d'études",
+    description:
+      "Aksantiship t'accompagne pas à pas dans la recherche d'une opportunité pour financer tes études à l'international.",
+    images: [
+      {
+        url: "/logo.png",
+        width: 1800,
+        height: 600,
+        alt: "Aksantiship",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Aksantiship : portail de bourses d'études",
+    description:
+      "Aksantiship t'accompagne pas à pas dans la recherche d'une opportunité pour financer tes études à l'international.",
+    images: ["/logo.png"],
+  },
 };
 
 export default function RootLayout({
