@@ -78,7 +78,7 @@ function UserAccountMenu({
 
   if (stack) {
     return (
-      <div className="space-y-1 border-t border-border pt-4">
+      <div className="space-y-1 pt-4">
         <p className="px-3 text-[11px] font-bold uppercase tracking-wide text-muted">
           Mon compte
         </p>
@@ -123,7 +123,7 @@ function UserAccountMenu({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-full border border-border py-1.5 pl-1.5 pr-3 text-sm transition hover:border-aksanti-red/30"
+        className="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm transition hover:bg-surface"
         aria-expanded={open}
         aria-haspopup="menu"
       >
@@ -151,10 +151,10 @@ function UserAccountMenu({
 
       {open && (
         <div
-          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-border bg-white py-1 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lg"
           role="menu"
         >
-          <p className="border-b border-border px-4 py-2.5 text-xs text-muted">
+          <p className="px-4 py-2.5 text-xs text-muted">
             Espace candidat · <strong className="text-foreground">{user.prenom}</strong>
           </p>
           <Link
@@ -200,7 +200,7 @@ function UserAccountMenu({
               logout();
               close();
             }}
-            className="block w-full border-t border-border px-4 py-2.5 text-left text-sm text-foreground/70 hover:bg-surface hover:text-aksanti-red"
+            className="block w-full px-4 py-2.5 text-left text-sm text-foreground/70 hover:bg-surface hover:text-aksanti-red"
             role="menuitem"
           >
             Déconnexion
@@ -258,7 +258,7 @@ export function Navbar() {
   ].filter(Boolean) as { label: string; href: string; tone: string }[];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface-elevated/95 shadow-sm backdrop-blur-md">
+    <header className="sticky top-0 z-50 bg-surface-elevated/95 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[3.75rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 shrink items-center gap-2.5">
           <BrandLogo href={logoHref} priority imageClassName="h-8 w-auto max-w-[9.5rem] sm:h-10 sm:max-w-none" />
@@ -331,8 +331,8 @@ export function Navbar() {
       </div>
 
       {user && mobileOpen && (
-        <div className="border-t border-border bg-surface-elevated px-4 py-4 lg:hidden">
-          <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3">
+        <div className="bg-surface-elevated px-4 py-4 lg:hidden">
+          <div className="mb-4 flex items-center gap-3 rounded-xl bg-surface px-3 py-3">
             <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-aksanti-red to-ship-orange text-sm font-bold text-white">
               {user.prenom.charAt(0).toUpperCase()}
             </span>

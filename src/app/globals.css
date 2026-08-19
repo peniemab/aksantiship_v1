@@ -21,19 +21,21 @@
 }
 
 .dark {
-  --background: #0c0f14;
-  --foreground: #f1f5f9;
-  --aksanti-red: #f0454c;
-  --aksanti-red-dark: #e31b23;
-  --ship-orange: #ffa726;
-  --ship-orange-dark: #f7941d;
-  --muted: #94a3b8;
-  --surface: #12161e;
-  --surface-elevated: #1a2030;
-  --border: #2a3347;
+  /* Noir profond inspiré du fond logo — pas de teinte bleue */
+  --background: #0a0a0a;
+  --foreground: #f5f5f5;
+  --aksanti-red: #e31b23;
+  --aksanti-red-dark: #c42416;
+  --ship-orange: #f7941d;
+  --ship-orange-dark: #e0850f;
+  --muted: #9ca3af;
+  /* Surfaces légèrement relevées sur le noir — cohérent avec le logo */
+  --surface: #141414;
+  --surface-elevated: #1e1e1e;
+  --border: #2e2e2e;
   --success: #22c55e;
   --warning: #fb923c;
-  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
