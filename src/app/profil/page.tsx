@@ -154,7 +154,7 @@ function StepIndicator({ step }: { step: number }) {
 }
 
 function ProfileForm() {
-  const { user, profile, hasActiveSubscription, savePendingProfile } = useAuth();
+  const { user, profile, hasActiveSubscription, saveProfile } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState<ProfileFormState>(emptyForm);
   const [step, setStep] = useState(1);
@@ -400,12 +400,17 @@ function ProfileForm() {
 
     setSubmitting(true);
     try {
-      await savePendingProfile(candidateProfile);
+      await saveProfile(candidateProfile);
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(STEP_KEY);
-      router.push("/paiement?type=profil");
+      if (isEditing) {
+        setEditMode(false);
+      } else {
+        router.push("/tableau-de-bord");
+      }
     } catch {
       setError("Enregistrement impossible. Réessayez.");
+    } finally {
       setSubmitting(false);
     }
   };
@@ -872,8 +877,8 @@ function ProfileForm() {
                   {submitting
                     ? "Enregistrement…"
                     : isEditing
-                      ? "Mettre à jour et payer"
-                      : "Enregistrer et souscrire"}
+                      ? "Mettre à jour le profil"
+                      : "Enregistrer mon profil"}
                 </Button>
               )}
             </div>
