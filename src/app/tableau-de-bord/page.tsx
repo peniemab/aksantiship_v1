@@ -255,7 +255,13 @@ function DashboardContent() {
               Tout voir
             </Link>
           </div>
-          {upcomingDeadlines.length === 0 ? (
+          {loading ? (
+            <div className="mt-4 flex flex-col gap-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-14 animate-pulse rounded-xl bg-surface" />
+              ))}
+            </div>
+          ) : upcomingDeadlines.length === 0 ? (
             <p className="mt-6 text-sm text-muted">
               {profile
                 ? "Aucune échéance proche pour vos bourses compatibles."

@@ -40,11 +40,11 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
 
-  if (isLoading || !user || shouldHideBottomNav(pathname)) return null;
+  if (!user || shouldHideBottomNav(pathname)) return null;
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface-elevated/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 bg-surface-elevated/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       aria-label="Navigation principale"
     >
       <ul className="mx-auto flex h-16 max-w-lg items-stretch justify-around px-1">
@@ -87,7 +87,7 @@ export function MobileBottomNavSpacer() {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
 
-  if (isLoading || !user || shouldHideBottomNav(pathname) || usesViewportShell(pathname)) {
+  if (!user || shouldHideBottomNav(pathname) || usesViewportShell(pathname)) {
     return null;
   }
 

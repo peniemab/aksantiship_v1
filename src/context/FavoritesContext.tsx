@@ -10,7 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { loadFavoriteIds, saveFavoriteIds } from "@/lib/favorites-storage";
+import {
+  addFavorite,
+  loadFavoriteIds,
+  loadLocalFavoriteIds,
+  migrateLocalFavorites,
+  removeFavorite,
+} from "@/lib/favorites-storage";
 
 interface FavoritesContextValue {
   favoriteIds: string[];
@@ -33,17 +39,18 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       setReady(true);
       return;
     }
-    setFavoriteIds(loadFavoriteIds(user.id));
+    const userId = user.id;
+    // Hydrate instantanément depuis localStorage pour éviter l'effet "liste vide"
+    // pendant que Supabase charge.
+    setFavoriteIds(loadLocalFavoriteIds(userId));
     setReady(true);
-  }, [user?.id]);
 
-  const persist = useCallback(
-    (ids: string[]) => {
+    void (async () => {
+      await migrateLocalFavorites(userId);
+      const ids = await loadFavoriteIds(userId);
       setFavoriteIds(ids);
-      if (user?.id) saveFavoriteIds(user.id, ids);
-    },
-    [user?.id],
-  );
+    })();
+  }, [user?.id]);
 
   const isFavorite = useCallback(
     (scholarshipId: string) => favoriteIds.includes(scholarshipId),
@@ -53,13 +60,22 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     (scholarshipId: string) => {
       if (!user?.id) return;
-      persist(
-        favoriteIds.includes(scholarshipId)
-          ? favoriteIds.filter((id) => id !== scholarshipId)
-          : [scholarshipId, ...favoriteIds],
+      const userId = user.id;
+      const isCurrentlyFav = favoriteIds.includes(scholarshipId);
+
+      // Mise à jour optimiste immédiate
+      setFavoriteIds((prev) =>
+        isCurrentlyFav
+          ? prev.filter((id) => id !== scholarshipId)
+          : [scholarshipId, ...prev],
       );
+
+      // Synchronisation Supabase en arrière-plan
+      void (isCurrentlyFav
+        ? removeFavorite(userId, scholarshipId)
+        : addFavorite(userId, scholarshipId));
     },
-    [favoriteIds, persist, user?.id],
+    [favoriteIds, user?.id],
   );
 
   const value = useMemo(

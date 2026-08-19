@@ -33,7 +33,13 @@ export function RequireAuth({
     );
   }
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <p className="text-muted">Redirection…</p>
+      </div>
+    );
+  }
 
   if (requireVerified && !user.emailVerified) {
     return (

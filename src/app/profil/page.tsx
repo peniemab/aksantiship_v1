@@ -418,6 +418,14 @@ function ProfileForm() {
   const selectedLevel = EDUCATION_LEVEL_OPTIONS.find((o) => o.value === form.niveauEtudes);
   const currentStepMeta = STEPS[step - 1]!;
 
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <p className="text-muted">Chargement du profil…</p>
+      </div>
+    );
+  }
+
   // Vue lecture (style dashboard) quand le profil existe déjà
   if (profile && user && !editMode) {
     return (
